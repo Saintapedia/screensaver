@@ -8,8 +8,8 @@
     <AssemblyName>QuoteScreensaver</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.2</Version>
+    <FileVersion>1.0.2.0</FileVersion>
     <Product>Quote Screensaver</Product>
     <Company>Saintapedia</Company>
     <Description>An elegant screensaver displaying quotes from local files or GitHub. No prerequisites required.</Description>
