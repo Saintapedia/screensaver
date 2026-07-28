@@ -39,7 +39,7 @@ public sealed class AppSettings
     public float FadeDurationSeconds { get; set; } = 1.5f;
 
     /// <summary>Maximum number of quotes visible on screen at once (1–3).</summary>
-    public int MaxQuotesOnScreen { get; set; } = 2;
+    public int MaxQuotesOnScreen { get; set; } = 1;
 
     /// <summary>Movement speed multiplier (1 = default ~40 px/s).</summary>
     public float SpeedMultiplier { get; set; } = 1.0f;

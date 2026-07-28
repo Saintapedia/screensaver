@@ -84,8 +84,8 @@ public sealed class ScreensaverForm : Form
             Bounds = screen.Bounds;
         }
 
-        // 60 FPS timer
-        _timer = new System.Windows.Forms.Timer { Interval = 16 };
+        // 30 FPS timer
+        _timer = new System.Windows.Forms.Timer { Interval = 33 };
         _timer.Tick += TimerTick;
         _timer.Start();
     }
