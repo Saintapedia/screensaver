@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Bootstraps the .NET 8 SDK if missing, builds Quote Screensaver as a
+    Bootstraps the .NET 10 SDK if missing, builds Quote Screensaver as a
     fully self-contained single .exe, and optionally installs it to System32.
 
 .DESCRIPTION
@@ -79,8 +79,8 @@ Write-Banner "Quote Screensaver — Build & Install Script"
 
 $totalSteps = if ($Install) { 4 } else { 3 }
 
-# ── Step 1: Detect / Install .NET 8 SDK ──────────────────────────────────────
-Write-Step 1 $totalSteps "Checking for .NET 8 SDK..."
+# ── Step 1: Detect / Install .NET 10 SDK ─────────────────────────────────────
+Write-Step 1 $totalSteps "Checking for .NET 10 SDK..."
 
 function Find-DotNet {
     # 1. Try PATH
@@ -88,7 +88,7 @@ function Find-DotNet {
     if ($cmd) {
         try {
             $v = & dotnet --version 2>&1
-            if ($LASTEXITCODE -eq 0 -and ($v -match '^8\.')) { return $cmd.Source }
+            if ($LASTEXITCODE -eq 0 -and ($v -match '^10\.')) { return $cmd.Source }
         } catch {}
     }
 
@@ -97,7 +97,7 @@ function Find-DotNet {
     if (Test-Path $customDotNet) {
         try {
             $v = & $customDotNet --version 2>&1
-            if ($LASTEXITCODE -eq 0 -and ($v -match '^8\.')) { return $customDotNet }
+            if ($LASTEXITCODE -eq 0 -and ($v -match '^10\.')) { return $customDotNet }
         } catch {}
     }
 
@@ -106,7 +106,7 @@ function Find-DotNet {
     if (Test-Path $pfDotNet) {
         try {
             $v = & $pfDotNet --version 2>&1
-            if ($LASTEXITCODE -eq 0 -and ($v -match '^8\.')) { return $pfDotNet }
+            if ($LASTEXITCODE -eq 0 -and ($v -match '^10\.')) { return $pfDotNet }
         } catch {}
     }
 
@@ -116,7 +116,7 @@ function Find-DotNet {
 $dotnetExe = Find-DotNet
 
 if (-not $dotnetExe) {
-    Write-Host "      .NET 8 SDK not found. Installing automatically..." -ForegroundColor Yellow
+    Write-Host "      .NET 10 SDK not found. Installing automatically..." -ForegroundColor Yellow
     Write-Host "      Install directory: $DotNetInstallDir" -ForegroundColor Gray
     Write-Host ""
 
@@ -132,8 +132,8 @@ if (-not $dotnetExe) {
         Write-Host ""
         Write-Fail "Failed to download the .NET installer: $_"
         Write-Host ""
-        Write-Host "  Please install .NET 8 SDK manually:" -ForegroundColor Yellow
-        Write-Host "  https://dotnet.microsoft.com/download/dotnet/8" -ForegroundColor White
+        Write-Host "  Please install .NET 10 SDK manually:" -ForegroundColor Yellow
+        Write-Host "  https://dotnet.microsoft.com/download/dotnet/10" -ForegroundColor White
         exit 1
     }
 
@@ -148,7 +148,7 @@ if (-not $dotnetExe) {
     } catch {
         Write-Host ""
         Write-Fail ".NET installation failed: $_"
-        Write-Host "  Please install manually: https://dotnet.microsoft.com/download/dotnet/8" -ForegroundColor Yellow
+        Write-Host "  Please install manually: https://dotnet.microsoft.com/download/dotnet/10" -ForegroundColor Yellow
         exit 1
     }
 
@@ -162,7 +162,7 @@ if (-not $dotnetExe) {
         exit 1
     }
 
-    Write-OK ".NET 8 SDK installed to $DotNetInstallDir"
+    Write-OK ".NET 10 SDK installed to $DotNetInstallDir"
     Write-Host ""
     Write-Host "      ℹ  To use dotnet from a new terminal, add this to your PATH:" -ForegroundColor Cyan
     Write-Host "         $DotNetInstallDir" -ForegroundColor White
@@ -175,7 +175,7 @@ if (-not $dotnetExe) {
 # ── Step 2: Build ─────────────────────────────────────────────────────────────
 if (-not $NoPublish) {
     Write-Step 2 $totalSteps "Building self-contained release (win-x64)..."
-    Write-Host "      This bundles the .NET 8 runtime into the .exe." -ForegroundColor Gray
+    Write-Host "      This bundles the .NET 10 runtime into the .exe." -ForegroundColor Gray
     Write-Host "      Output will be ~80 MB — no prerequisites for end users." -ForegroundColor Gray
     Write-Host ""
 

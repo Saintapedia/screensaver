@@ -25,7 +25,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoOwner = "Saintapedia"
-$RepoName  = "QuoteScreensaver"
+$RepoName  = "screensaver"
 $ScrName   = "QuoteScreensaver.scr"
 $System32  = "$env:SystemRoot\System32"
 $DestScr   = Join-Path $System32 $ScrName

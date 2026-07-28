@@ -2,12 +2,12 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/Saintapedia/screensaver)](https://github.com/Saintapedia/screensaver/releases)
 [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue?logo=windows)](https://github.com/Saintapedia/screensaver/releases)
-[![.NET 8 bundled](https://img.shields.io/badge/.NET%208-bundled%20(no%20install%20needed)-purple?logo=dotnet)](https://github.com/Saintapedia/screensaver/releases)
+[![.NET 10 bundled](https://img.shields.io/badge/.NET%2010-bundled%20(no%20install%20needed)-purple?logo=dotnet)](https://github.com/Saintapedia/screensaver/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An elegant, animated Windows screensaver built with C# and .NET 8 WinForms.
+An elegant, animated Windows screensaver built with C# and .NET 10 WinForms.
 
-> **Zero prerequisites** — the .NET 8 runtime is bundled into the single `.scr` file.
+> **Zero prerequisites** — the .NET 10 runtime is bundled into the single `.scr` file.
 > Just download, copy, and go.
 
 Quotes float and bounce around the screen, smoothly fading in and out. Load from local files, GitHub repositories, or both.
@@ -40,7 +40,7 @@ irm https://raw.githubusercontent.com/Saintapedia/screensaver/main/install.ps1 |
 
 | Feature | Details |
 |---|---|
-| **No prerequisites** | .NET 8 runtime bundled — works on any Windows 10/11 machine |
+| **No prerequisites** | .NET 10 runtime bundled — works on any Windows 10/11 machine |
 | **Smooth 60 FPS animation** | Double-buffered rendering, GDI+ accelerated |
 | **Bouncing physics** | Edge bounce + inter-sprite elastic collision |
 | **Smooth fades** | Configurable fade in/out; never a hard cut |
@@ -74,7 +74,7 @@ irm https://raw.githubusercontent.com/Saintapedia/screensaver/main/install.ps1 |
 
 ```
 QuoteScreensaver/
-├── QuoteScreensaver.csproj      # .NET 8 WinForms, self-contained single-file
+├── QuoteScreensaver.csproj      # .NET 10 WinForms, self-contained single-file
 ├── app.manifest                 # PerMonitorV2 DPI + Windows 10/11 compat
 ├── build-and-install.ps1        # Developer build script (auto-installs .NET SDK)
 ├── install.ps1                  # End-user installer (downloads latest release)
@@ -109,7 +109,7 @@ QuoteScreensaver/
 
 ## 🔨 Build from Source
 
-The `build-and-install.ps1` script **automatically installs the .NET 8 SDK** if it isn't
+The `build-and-install.ps1` script **automatically installs the .NET 10 SDK** if it isn't
 already present, then produces a fully self-contained single `.scr` file.
 
 ```powershell
@@ -127,11 +127,11 @@ cd QuoteScreensaver
 The script uses the official Microsoft `dotnet-install.ps1` to install the SDK to
 `%LOCALAPPDATA%\Microsoft\dotnet` — no Administrator rights needed just for the SDK.
 
-### Manual build (if you already have .NET 8 SDK)
+### Manual build (if you already have .NET 10 SDK)
 
 ```powershell
 dotnet publish -r win-x64 -c Release
-# Output: bin\Release\net8.0-windows\win-x64\publish\QuoteScreensaver.exe
+# Output: bin\Release\net10.0-windows\win-x64\publish\QuoteScreensaver.exe
 # Rename to .scr and copy to System32
 ```
 
