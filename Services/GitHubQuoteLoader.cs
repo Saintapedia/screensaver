@@ -17,7 +17,7 @@ namespace QuoteScreensaver.Services;
 ///   3. Tree URL:   https://github.com/user/repo/tree/branch/path/           (folder listing)
 ///   4. API URL:    https://api.github.com/repos/user/repo/contents/path/    (folder listing)
 /// </summary>
-public sealed class GitHubQuoteLoader : IDisposable
+public sealed class GitHubQuoteLoader
 {
     private static readonly HttpClient _http = CreateHttpClient();
     private readonly string _cacheDir;
@@ -215,8 +215,9 @@ public sealed class GitHubQuoteLoader : IDisposable
 
     private string GetCacheFilePath(string url)
     {
-        // Build a safe filename from a hash of the URL
-        var hash = Math.Abs(url.GetHashCode()).ToString("X8");
+        var bytes = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(url));
+        var hash = Convert.ToHexString(bytes)[..16];
         var ext  = url.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? ".csv" : ".txt";
         return Path.Combine(_cacheDir, $"{hash}{ext}");
     }
@@ -258,11 +259,10 @@ public sealed class GitHubQuoteLoader : IDisposable
         var fileName = Path.GetFileNameWithoutExtension(new Uri(url).AbsolutePath);
         if (string.IsNullOrWhiteSpace(fileName)) fileName = "GitHub Quotes";
 
-        var lines = content.Split('\n');
         var ext = url.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? ".csv" : ".txt";
 
         // Use LocalQuoteLoader parsing logic via a temporary file
-        var tmp = Path.GetTempFileName() + ext;
+        var tmp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ext);
         try
         {
             File.WriteAllText(tmp, content);
@@ -294,6 +294,4 @@ public sealed class GitHubQuoteLoader : IDisposable
         client.Timeout = TimeSpan.FromSeconds(30);
         return client;
     }
-
-    public void Dispose() { /* HttpClient is static/shared */ }
 }

@@ -15,6 +15,7 @@ namespace QuoteScreensaver.Services;
 /// </summary>
 public sealed class LocalQuoteLoader
 {
+    private static readonly string[] _txtSeparators = { " — ", " - ", " – " };
     /// <summary>
     /// Loads all .txt and .csv files from the given folder as separate QuoteSets.
     /// Returns an empty list if the folder doesn't exist or has no matching files.
@@ -75,7 +76,7 @@ public sealed class LocalQuoteLoader
             if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
 
             // Support inline "text — Author" format
-            var parts = line.Split(new[] { " — ", " - ", " – " }, 2, StringSplitOptions.None);
+            var parts = line.Split(_txtSeparators, 2, StringSplitOptions.None);
             quotes.Add(parts.Length == 2
                 ? new Quote { Text = parts[0].Trim().Trim('"', '“', '”'), Author = parts[1].Trim(), SourceName = sourceName }
                 : new Quote { Text = line.Trim('"', '“', '”'), SourceName = sourceName });

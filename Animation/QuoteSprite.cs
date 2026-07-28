@@ -28,8 +28,12 @@ public sealed class QuoteSprite
     /// <summary>Seconds spent in the current <see cref="FadeState"/>.</summary>
     public float StateTimer { get; private set; }
 
-    public Font    Font    { get; }
-    public SizeF   Size    { get; }   // pre-measured bounding box of the text
+    public Font    Font    { get; private set; }
+    public SizeF   Size    { get; private set; }   // pre-measured bounding box of the text
+
+    // ── Stored for re-measurement on text change ──────────────────────────────
+    private readonly RectangleF _screenBounds;
+    private readonly string     _fontFamily;
 
     // ── Derived ───────────────────────────────────────────────────────────────
     public RectangleF Bounds => new(Position, Size);
@@ -55,8 +59,10 @@ public sealed class QuoteSprite
     public QuoteSprite(Quote quote, bool showAuthor, RectangleF screenBounds,
                        float speedPixelsPerSec, string fontFamily)
     {
-        Quote       = quote;
-        DisplayText = quote.GetDisplayText(showAuthor);
+        Quote         = quote;
+        _screenBounds = screenBounds;
+        _fontFamily   = fontFamily;
+        DisplayText   = quote.GetDisplayText(showAuthor);
 
         // ── Choose font size based on quote length ─────────────────────────
         Font = ChooseFont(DisplayText, screenBounds, fontFamily);
@@ -96,6 +102,9 @@ public sealed class QuoteSprite
     public void RefreshDisplayText(bool showAuthor)
     {
         DisplayText = Quote.GetDisplayText(showAuthor);
+        Font.Dispose();
+        Font = ChooseFont(DisplayText, _screenBounds, _fontFamily);
+        Size = MeasureText(DisplayText, Font, _screenBounds.Width * 0.62f);
     }
 
     /// <summary>
@@ -203,20 +212,25 @@ public sealed class QuoteSprite
 
             if (overlapX < overlapY)
             {
-                // Horizontal collision
-                var vx1 = Velocity.X; var vx2 = other.Velocity.X;
-                Velocity = new PointF(vx2 * 0.9f, Velocity.Y);
-                // Nudge apart
+                // Horizontal collision — exchange X velocities, nudge apart
+                var vx1 = Velocity.X;
+                var vx2 = other.Velocity.X;
+                Velocity       = new PointF(vx2 * 0.9f, Velocity.Y);
+                other.Velocity = new PointF(vx1 * 0.9f, other.Velocity.Y);
                 float nudge = overlapX / 2f + 1f;
-                Position = new PointF(Position.X + (Velocity.X >= 0 ? -nudge : nudge), Position.Y);
+                Position       = new PointF(Position.X       + (vx1 >= 0 ? -nudge : nudge), Position.Y);
+                other.Position = new PointF(other.Position.X + (vx2 >= 0 ? -nudge : nudge), other.Position.Y);
             }
             else
             {
-                // Vertical collision
-                var vy1 = Velocity.Y; var vy2 = other.Velocity.Y;
-                Velocity = new PointF(Velocity.X, vy2 * 0.9f);
+                // Vertical collision — exchange Y velocities, nudge apart
+                var vy1 = Velocity.Y;
+                var vy2 = other.Velocity.Y;
+                Velocity       = new PointF(Velocity.X,       vy2 * 0.9f);
+                other.Velocity = new PointF(other.Velocity.X, vy1 * 0.9f);
                 float nudge = overlapY / 2f + 1f;
-                Position = new PointF(Position.X, Position.Y + (Velocity.Y >= 0 ? -nudge : nudge));
+                Position       = new PointF(Position.X, Position.Y       + (vy1 >= 0 ? -nudge : nudge));
+                other.Position = new PointF(other.Position.X, other.Position.Y + (vy2 >= 0 ? -nudge : nudge));
             }
         }
     }

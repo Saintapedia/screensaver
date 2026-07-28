@@ -18,6 +18,7 @@ public sealed class QuoteSetManager
 
     private readonly List<QuoteSet> _sets = new();
     private readonly List<Quote> _allQuotes = new();
+    private readonly Dictionary<Quote, int> _quoteIndexMap = new();
     private readonly List<int> _shuffledIndices = new();
     private int _shufflePos = 0;
     private readonly List<int[]> _history = new();   // groups of shown quote-indices
@@ -79,6 +80,7 @@ public sealed class QuoteSetManager
         {
             _sets.Clear();
             _allQuotes.Clear();
+            _quoteIndexMap.Clear();
         }
 
         LoadBuiltInDefaults();
@@ -113,7 +115,7 @@ public sealed class QuoteSetManager
             // Push to history, trim old entries
             if (_historyPos < _history.Count - 1)
                 _history.RemoveRange(_historyPos + 1, _history.Count - _historyPos - 1);
-            _history.Add(group.Select(q => _allQuotes.IndexOf(q)).ToArray());
+            _history.Add(group.Select(q => _quoteIndexMap.GetValueOrDefault(q, -1)).ToArray());
             if (_history.Count > 50) _history.RemoveAt(0);
             _historyPos = _history.Count - 1;
 
@@ -121,13 +123,13 @@ public sealed class QuoteSetManager
         }
     }
 
-    /// <summary>Returns the previous group from history, or null if at beginning.</summary>
+    /// <summary>Returns the previous group from history, or null if history is empty.</summary>
     public Quote[]? PreviousGroup()
     {
         lock (_lock)
         {
-            if (_historyPos <= 0) return null;
-            _historyPos--;
+            if (_historyPos < 0 || _history.Count == 0) return null;
+            if (_historyPos > 0) _historyPos--;  // clamp at 0 — re-shows first group rather than falling through to NextGroup
             return _history[_historyPos]
                    .Where(i => i >= 0 && i < _allQuotes.Count)
                    .Select(i => _allQuotes[i])
@@ -191,6 +193,7 @@ public sealed class QuoteSetManager
     {
         // Must be called while holding _lock
         _allQuotes.Clear();
+        _quoteIndexMap.Clear();
 
         var enabledSets = _settings.EnabledSets.Split(',', StringSplitOptions.RemoveEmptyEntries)
                                                 .Select(s => s.Trim())
@@ -202,6 +205,9 @@ public sealed class QuoteSetManager
             if (enabledSets.Count > 0 && !enabledSets.Contains(set.Name)) continue;
             _allQuotes.AddRange(set.Quotes);
         }
+
+        for (int i = 0; i < _allQuotes.Count; i++)
+            _quoteIndexMap[_allQuotes[i]] = i;
 
         Reshuffle();
     }

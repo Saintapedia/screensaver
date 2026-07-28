@@ -12,14 +12,13 @@ namespace QuoteScreensaver.Forms;
 
 /// <summary>
 /// Full-screen screensaver window.  One instance per physical monitor.
-/// The <paramref name="isPrimary"/> instance owns the animation engine and
-/// cursor lifecycle; secondary instances render from the same engine so all
-/// monitors stay in sync.
+/// The <paramref name="isPrimary"/> instance owns quote loading and cursor lifecycle.
+/// Each instance has its own <see cref="AnimationEngine"/>; they share a
+/// <see cref="QuoteSetManager"/> so all monitors draw from the same quote pool.
 /// </summary>
 public sealed class ScreensaverForm : Form
 {
     // ── P/Invoke ──────────────────────────────────────────────────────────────
-    [DllImport("user32.dll")] private static extern bool SetParent(nint child, nint newParent);
     [DllImport("user32.dll")] private static extern bool GetClientRect(nint hwnd, out RECT rc);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(
         nint hWnd, nint hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
@@ -110,25 +109,23 @@ public sealed class ScreensaverForm : Form
         }
         else
         {
-            // Make this window the topmost on its screen (workaround for taskbar coverage)
-            if (_isPrimary)
-                SetWindowPos(Handle, HWND_TOPMOST, Left, Top, Width, Height, SWP_SHOWWINDOW);
-
-            // Hide mouse cursor (only once — WinAPI ref-counts ShowCursor)
             if (_isPrimary)
             {
+                // Make this window the topmost on its screen (workaround for taskbar coverage)
+                SetWindowPos(Handle, HWND_TOPMOST, Left, Top, Width, Height, SWP_SHOWWINDOW);
+                // Hide mouse cursor (only once — WinAPI ref-counts ShowCursor)
                 while (ShowCursor(false) >= 0) _cursorHidden++;
             }
         }
 
         _lastMouse = Cursor.Position;
 
+        // Load quotes before initialising the engine so the first SpawnGroup has data
+        if (_isPrimary) _quoteManager.InitializeSync();
+
         // Initialise the animation engine with our client rectangle
         var bounds = new RectangleF(0, 0, ClientSize.Width, ClientSize.Height);
         _engine.Initialize(bounds);
-
-        // Load quotes (sync for local / built-ins; GitHub fires in background)
-        if (_isPrimary) _quoteManager.InitializeSync();
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
@@ -154,8 +151,7 @@ public sealed class ScreensaverForm : Form
     {
         if (_exitRequested) { Close(); return; }
 
-        _engine.Update();
-        Invalidate();
+        if (_engine.Update()) Invalidate();
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -237,7 +233,7 @@ public sealed class ScreensaverForm : Form
     {
         base.OnClientSizeChanged(e);
         if (ClientSize.Width > 0 && ClientSize.Height > 0)
-            _engine.Initialize(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height));
+            _engine.UpdateBounds(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height));
     }
 
     // ── CreateParams: WS_CHILD (preview), WS_EX_TOOLWINDOW (no taskbar) ────────

@@ -251,12 +251,23 @@ public sealed class SettingsForm : Form
         {
             _btnRefreshGH.Enabled = false;
             _btnRefreshGH.Text    = "Refreshing…";
-            await _quoteManager.ReloadAsync();
-            _btnRefreshGH.Text    = "Done ✔";
+            try
+            {
+                await _quoteManager.ReloadAsync();
+                _btnRefreshGH.Text = "Done ✔";
+                RefreshSetList();
+            }
+            catch (Exception ex)
+            {
+                _btnRefreshGH.Text = "✖ Failed";
+                System.Diagnostics.Debug.WriteLine($"[SettingsForm] Refresh failed: {ex.Message}");
+            }
             await Task.Delay(2000);
-            _btnRefreshGH.Text    = "Refresh now";
-            _btnRefreshGH.Enabled = true;
-            RefreshSetList();
+            if (!IsDisposed)
+            {
+                _btnRefreshGH.Text    = "Refresh now";
+                _btnRefreshGH.Enabled = true;
+            }
         };
         page.Controls.AddRange(new Control[] { _cmbCacheInt, _btnRefreshGH });
         y += 38;
@@ -442,22 +453,31 @@ public sealed class SettingsForm : Form
         _btnTestGH.Enabled = false;
         _lblGHStatus.Text  = "Testing…";
         _lblGHStatus.ForeColor = Color.FromArgb(200, 200, 100);
-
-        using var loader = new GitHubQuoteLoader(_settingsManager.CacheDirectory);
-        var error = await loader.TestConnectionAsync(_txtGitHub.Text.Trim());
-
-        if (error == null)
+        try
         {
-            _lblGHStatus.Text      = "✔  Connection successful!";
-            _lblGHStatus.ForeColor = Color.FromArgb(120, 200, 120);
+            var loader = new GitHubQuoteLoader(_settingsManager.CacheDirectory);
+            var error = await loader.TestConnectionAsync(_txtGitHub.Text.Trim());
+
+            if (error == null)
+            {
+                _lblGHStatus.Text      = "✔  Connection successful!";
+                _lblGHStatus.ForeColor = Color.FromArgb(120, 200, 120);
+            }
+            else
+            {
+                _lblGHStatus.Text      = $"✖  {error}";
+                _lblGHStatus.ForeColor = Color.FromArgb(220, 100, 100);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            _lblGHStatus.Text      = $"✖  {error}";
+            _lblGHStatus.Text      = $"✖  {ex.Message}";
             _lblGHStatus.ForeColor = Color.FromArgb(220, 100, 100);
         }
-
-        _btnTestGH.Enabled = true;
+        finally
+        {
+            _btnTestGH.Enabled = true;
+        }
     }
 
     private void RefreshSetList()

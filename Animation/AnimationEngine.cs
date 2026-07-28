@@ -23,7 +23,7 @@ public sealed class AnimationEngine : IDisposable
 
     // ── Timing ────────────────────────────────────────────────────────────────
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private float              _lastTick = 0f;
+    private double             _lastTick = 0.0;
     private float              _visibleTimer = 0f;   // how long sprites have been Visible
     private bool               _switchRequested = false;
     private bool               _prevRequested   = false;
@@ -60,6 +60,13 @@ public sealed class AnimationEngine : IDisposable
         SpawnGroup();
     }
 
+    /// <summary>Updates screen bounds on resize without resetting the current sprite group.</summary>
+    public void UpdateBounds(RectangleF newBounds)
+    {
+        if (!_initialized) return;
+        _screenBounds = newBounds;
+    }
+
     /// <summary>
     /// Call this every timer tick (from UI thread).
     /// Returns true if the screen needs repainting.
@@ -68,9 +75,9 @@ public sealed class AnimationEngine : IDisposable
     {
         if (!_initialized) return false;
 
-        float now = (float)_clock.Elapsed.TotalSeconds;
-        float dt  = Math.Min(now - _lastTick, 0.1f); // cap at 100ms to handle focus loss
-        _lastTick = now;
+        double now = _clock.Elapsed.TotalSeconds;
+        float dt   = (float)Math.Min(now - _lastTick, 0.1); // cap at 100ms to handle focus loss
+        _lastTick  = now;
 
         if (IsPaused) return false;
 
@@ -101,7 +108,8 @@ public sealed class AnimationEngine : IDisposable
                           readOnlySprites, _settings.EnableCollisions);
 
         // ── Check if fade-out completed → spawn new group ─────────────────────
-        if (AllSpritesHidden() && _sprites.Count > 0)
+        // Also respawns when count==0 (initial spawn into empty quote list)
+        if (AllSpritesHidden() || _sprites.Count == 0)
             SpawnGroup();
 
         return true;
@@ -134,10 +142,17 @@ public sealed class AnimationEngine : IDisposable
 
     public async void ReloadQuotes()
     {
-        await _quoteManager.ReloadAsync();
-        if (_disposed) return; // Guard: form may have closed during async load
-        RequestNext();
-        QuotesRefreshed?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            await _quoteManager.ReloadAsync();
+            if (_disposed) return;
+            RequestNext();
+            QuotesRefreshed?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[AnimationEngine] ReloadQuotes failed: {ex.Message}");
+        }
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
@@ -166,8 +181,9 @@ public sealed class AnimationEngine : IDisposable
             ? _quoteManager.PreviousGroup()
             : null;
 
-        group ??= _quoteManager.NextGroup(count);
-        if (group.Length == 0) group = _quoteManager.NextGroup(1); // safety
+        if (group is not { Length: > 0 })
+            group = _quoteManager.NextGroup(count);
+        if (group.Length == 0) return; // no quotes available yet — try again next tick
 
         float baseSpeed = 40f * _settings.SpeedMultiplier;
 
@@ -207,7 +223,7 @@ public sealed class AnimationEngine : IDisposable
         using var whiteBr   = new SolidBrush(Color.FromArgb(240, 230, 215));
         using var dimBr     = new SolidBrush(Color.FromArgb(180, 210, 200, 180));
 
-        var centerSF = new StringFormat { Alignment = StringAlignment.Center };
+        using var centerSF = new StringFormat { Alignment = StringAlignment.Center };
 
         g.DrawString("Keyboard Shortcuts", titleFont, whiteBr,
                      new RectangleF(panelX, panelY + 16, panelW, 28), centerSF);
@@ -228,15 +244,16 @@ public sealed class AnimationEngine : IDisposable
         float colD = panelX + panelW / 2 + 10;
         float rowH = 32f;
 
-        using var keyBg = new SolidBrush(Color.FromArgb(60, 255, 255, 255));
+        using var keyBg    = new SolidBrush(Color.FromArgb(60, 255, 255, 255));
         using var keyFont2 = new Font("Consolas", 10.5f, FontStyle.Regular);
+        using var keySF    = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
         foreach (var (key, desc) in shortcuts)
         {
             // Key badge
             var keyRect = new RectangleF(colK, rowY + 3, 180, 22);
             g.FillRoundedRectangle(keyBg, keyRect.ToRectangle(), 5);
-            g.DrawString(key,  keyFont2, whiteBr, keyRect, new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
+            g.DrawString(key,  keyFont2, whiteBr, keyRect, keySF);
             g.DrawString(desc, keyFont,  dimBr,   new PointF(colD, rowY));
             rowY += rowH;
         }
