@@ -76,22 +76,37 @@ public sealed class AppSettings
     // ── Default GitHub source ─────────────────────────────────────────────────
     /// <summary>
     /// The default GitHub quote source used when no URL is configured.
-    /// Points to the bundled Faith &amp; Inspiration CSV in this repository.
+    /// Points to the Catholic Saints CSV in this repository (expanded offline set).
     /// </summary>
     [JsonIgnore]
     public const string DefaultGitHubUrl =
-        "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/faith_inspiration.csv";
+        "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_saints.csv";
 
     // ── Preset GitHub URLs ────────────────────────────────────────────────────
     /// <summary>Built-in example GitHub raw-file URLs for popular quote sources.</summary>
     [JsonIgnore]
     public static readonly IReadOnlyList<(string Label, string Url)> GitHubPresets = new[]
     {
-        ("✝  Faith & Inspiration (bundled)",
+        // ── Saintapedia packs (this repo) ─────────────────────────────────────
+        ("✝  Catholic Saints (default)",
+            "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_saints.csv"),
+        ("🏛  Classical Western Civilization",
+            "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/western_civilization.csv"),
+        ("✝  Church Fathers (Patristics)",
+            "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/church_fathers.csv"),
+        ("📖  Sacred Scripture",
+            "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/scripture.csv"),
+        ("⚖  Virtues & Wisdom",
+            "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/virtues_and_wisdom.csv"),
+        ("✝  Faith & Inspiration (Scripture + saints)",
             "https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/faith_inspiration.csv"),
-        ("Stoic quotes (txt)",
+        // Load every pack in the quotes/ folder at once
+        ("📚  All Saintapedia packs (folder)",
+            "https://github.com/Saintapedia/screensaver/tree/main/quotes"),
+        // ── Public third-party ────────────────────────────────────────────────
+        ("Stoic quotes (public txt)",
             "https://raw.githubusercontent.com/shortthirdman/stoic-quotes/main/stoic-quotes.txt"),
-        ("Motivational Quotes (csv)",
+        ("Motivational Quotes (public csv)",
             "https://raw.githubusercontent.com/akhiltak/inspirational-quotes/master/Quotes.csv"),
         ("Custom URL…", ""),
     };

@@ -1,26 +1,25 @@
-# Sample quote file for Quote Screensaver
+# Sample Catholic saint quotes for Quote Screensaver
 # Format: one quote per line.
 # Lines starting with # are comments.
 # You can include author attribution: "Quote text" — Author Name
-# Or just the quote text with no attribution.
 
-"The only way to do great work is to love what you do." — Steve Jobs
-"In the middle of every difficulty lies opportunity." — Albert Einstein
-"It does not matter how slowly you go as long as you do not stop." — Confucius
-"Life is what happens when you're busy making other plans." — John Lennon
-"The future belongs to those who believe in the beauty of their dreams." — Eleanor Roosevelt
-"You must be the change you wish to see in the world." — Mahatma Gandhi
-"The journey of a thousand miles begins with one step." — Lao Tzu
-"That which does not kill us, makes us stronger." — Friedrich Nietzsche
-"Imagination is more important than knowledge." — Albert Einstein
-"In three words I can sum up everything I've learned about life: it goes on." — Robert Frost
-"Two roads diverged in a wood, and I took the one less travelled by, and that has made all the difference." — Robert Frost
-"Whether you think you can or you think you can't, you're right." — Henry Ford
-"The mind is everything. What you think you become." — Buddha
-"Simplicity is the ultimate sophistication." — Leonardo da Vinci
-"Not everything that can be counted counts, and not everything that counts can be counted." — William Bruce Cameron
-"Success is not final, failure is not fatal: It is the courage to continue that counts." — Winston Churchill
-"A person who never made a mistake never tried anything new." — Albert Einstein
-"I have not failed. I've just found 10,000 ways that won't work." — Thomas A. Edison
-"Life is either a daring adventure or nothing at all." — Helen Keller
-"The only impossible journey is the one you never begin." — Tony Robbins
+"Pray, hope, and don't worry." — St. Padre Pio
+"Not all of us can do great things. But we can do small things with great love." — St. Teresa of Calcutta
+"You have made us for Yourself, O Lord, and our heart is restless until it rests in You." — St. Augustine
+"Preach the Gospel at all times, and when necessary, use words." — St. Francis of Assisi
+"Lord, make me an instrument of Your peace." — St. Francis of Assisi
+"If you are what you should be, you will set the whole world ablaze!" — St. Catherine of Siena
+"My vocation is love." — St. Thérèse of Lisieux
+"Let nothing disturb you, let nothing frighten you. All things pass. God does not change." — St. Teresa of Ávila
+"God alone suffices." — St. Teresa of Ávila
+"In the evening of life, we will be judged on love alone." — St. John of the Cross
+"Jesus, I trust in You." — St. Faustina Kowalska
+"We are an Easter people and Alleluia is our song!" — Pope St. John Paul II
+"All for the greater glory of God." — St. Ignatius of Loyola
+"Go forth and set the world on fire." — St. Ignatius of Loyola
+"I am not afraid… I was born to do this." — St. Joan of Arc
+"The measure of love is to love without measure." — St. Francis de Sales
+"Be faithful in small things because it is in them that your strength lies." — St. Teresa of Calcutta
+"Go to the poor: you will find God." — St. Vincent de Paul
+"Humility is the mother of salvation." — St. Bernard of Clairvaux
+"Holy Communion is the shortest and safest way to Heaven." — St. Pius X

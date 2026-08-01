@@ -143,7 +143,7 @@ public sealed class QuoteSetManager
     {
         var defaults = new QuoteSet
         {
-            Name       = "Built-in Defaults",
+            Name       = "Catholic Saints (built-in)",
             SourcePath = "(built-in)",
             Origin     = QuoteSetOrigin.BuiltIn,
             Quotes     = BuiltInQuotes,
@@ -240,34 +240,45 @@ public sealed class QuoteSetManager
         return result;
     }
 
-    // ── Built-in default quotes ───────────────────────────────────────────────
+    // ── Built-in default quotes (Catholic Saints — offline fallback) ──────────
+    // Always available with no network. Expanded set loads from DefaultGitHubUrl.
 
     private static readonly IReadOnlyList<Quote> BuiltInQuotes = new[]
     {
-        new Quote { Text = "The only way to do great work is to love what you do.",    Author = "Steve Jobs" },
-        new Quote { Text = "In the middle of every difficulty lies opportunity.",       Author = "Albert Einstein" },
-        new Quote { Text = "It does not matter how slowly you go as long as you do not stop.", Author = "Confucius" },
-        new Quote { Text = "Life is what happens when you're busy making other plans.", Author = "John Lennon" },
-        new Quote { Text = "The future belongs to those who believe in the beauty of their dreams.", Author = "Eleanor Roosevelt" },
-        new Quote { Text = "Strive not to be a success, but rather to be of value.",   Author = "Albert Einstein" },
-        new Quote { Text = "You must be the change you wish to see in the world.",     Author = "Mahatma Gandhi" },
-        new Quote { Text = "Spread love everywhere you go. Let no one ever come to you without leaving happier.", Author = "Mother Teresa" },
-        new Quote { Text = "When you reach the end of your rope, tie a knot in it and hang on.", Author = "Franklin D. Roosevelt" },
-        new Quote { Text = "Always remember that you are absolutely unique. Just like everyone else.", Author = "Margaret Mead" },
-        new Quote { Text = "Don't judge each day by the harvest you reap but by the seeds that you plant.", Author = "Robert Louis Stevenson" },
-        new Quote { Text = "The best time to plant a tree was 20 years ago. The second best time is now.", Author = "Chinese Proverb" },
-        new Quote { Text = "An unexamined life is not worth living.",                  Author = "Socrates" },
-        new Quote { Text = "Spread your wings and let the fairy in you fly!",          Author = "Author Unknown" },
-        new Quote { Text = "The journey of a thousand miles begins with one step.",    Author = "Lao Tzu" },
-        new Quote { Text = "That which does not kill us, makes us stronger.",          Author = "Friedrich Nietzsche" },
-        new Quote { Text = "Imagination is more important than knowledge.",            Author = "Albert Einstein" },
-        new Quote { Text = "In three words I can sum up everything I've learned about life: it goes on.", Author = "Robert Frost" },
-        new Quote { Text = "To be yourself in a world that is constantly trying to make you something else is the greatest accomplishment.", Author = "Ralph Waldo Emerson" },
-        new Quote { Text = "Two roads diverged in a wood, and I took the one less travelled by, and that has made all the difference.", Author = "Robert Frost" },
-        new Quote { Text = "You only live once, but if you do it right, once is enough.", Author = "Mae West" },
-        new Quote { Text = "I've learned that people will forget what you said, people will forget what you did, but people will never forget how you made them feel.", Author = "Maya Angelou" },
-        new Quote { Text = "Whether you think you can or you think you can't, you're right.", Author = "Henry Ford" },
-        new Quote { Text = "The mind is everything. What you think you become.",       Author = "Buddha" },
-        new Quote { Text = "Twenty years from now you will be more disappointed by the things that you didn't do than by the ones you did do.", Author = "Mark Twain" },
+        new Quote { Text = "Pray, hope, and don't worry. Worry is useless. God is merciful and will hear your prayer.", Author = "St. Padre Pio" },
+        new Quote { Text = "Not all of us can do great things. But we can do small things with great love.", Author = "St. Teresa of Calcutta" },
+        new Quote { Text = "You have made us for Yourself, O Lord, and our heart is restless until it rests in You.", Author = "St. Augustine" },
+        new Quote { Text = "Faith is to believe what you do not see. The reward of faith is to see what you believe.", Author = "St. Augustine" },
+        new Quote { Text = "Preach the Gospel at all times, and when necessary, use words.", Author = "St. Francis of Assisi" },
+        new Quote { Text = "Lord, make me an instrument of Your peace.", Author = "St. Francis of Assisi" },
+        new Quote { Text = "To one who has faith, no explanation is necessary. To one without faith, no explanation is possible.", Author = "St. Thomas Aquinas" },
+        new Quote { Text = "If you are what you should be, you will set the whole world ablaze!", Author = "St. Catherine of Siena" },
+        new Quote { Text = "Be who God meant you to be and you will set the world on fire.", Author = "St. Catherine of Siena" },
+        new Quote { Text = "My vocation is love.", Author = "St. Thérèse of Lisieux" },
+        new Quote { Text = "I shall spend my heaven doing good on earth.", Author = "St. Thérèse of Lisieux" },
+        new Quote { Text = "Let nothing disturb you, let nothing frighten you. All things pass. God does not change.", Author = "St. Teresa of Ávila" },
+        new Quote { Text = "God alone suffices.", Author = "St. Teresa of Ávila" },
+        new Quote { Text = "In the evening of life, we will be judged on love alone.", Author = "St. John of the Cross" },
+        new Quote { Text = "Where there is no love, put love — and you will find love.", Author = "St. John of the Cross" },
+        new Quote { Text = "Jesus, I trust in You.", Author = "St. Faustina Kowalska" },
+        new Quote { Text = "A humble soul does not trust itself, but places all its confidence in God.", Author = "St. Faustina Kowalska" },
+        new Quote { Text = "We are an Easter people and Alleluia is our song!", Author = "Pope St. John Paul II" },
+        new Quote { Text = "Faith and reason are like two wings on which the human spirit rises to the contemplation of truth.", Author = "Pope St. John Paul II" },
+        new Quote { Text = "Do not be afraid. Do not be satisfied with mediocrity.", Author = "Pope St. John Paul II" },
+        new Quote { Text = "All for the greater glory of God.", Author = "St. Ignatius of Loyola" },
+        new Quote { Text = "Go forth and set the world on fire.", Author = "St. Ignatius of Loyola" },
+        new Quote { Text = "Act as if everything depended on you; trust as if everything depended on God.", Author = "St. Ignatius of Loyola" },
+        new Quote { Text = "I am not afraid… I was born to do this.", Author = "St. Joan of Arc" },
+        new Quote { Text = "The measure of love is to love without measure.", Author = "St. Francis de Sales" },
+        new Quote { Text = "Start by doing what is necessary, then what is possible, and suddenly you are doing the impossible.", Author = "St. Francis of Assisi" },
+        new Quote { Text = "The rosary is the weapon for these times.", Author = "St. Padre Pio" },
+        new Quote { Text = "Be faithful in small things because it is in them that your strength lies.", Author = "St. Teresa of Calcutta" },
+        new Quote { Text = "God does not require that we be successful, only that we be faithful.", Author = "St. Teresa of Calcutta" },
+        new Quote { Text = "Go to the poor: you will find God.", Author = "St. Vincent de Paul" },
+        new Quote { Text = "Humility is the mother of salvation.", Author = "St. Bernard of Clairvaux" },
+        new Quote { Text = "Never will anyone who says his Rosary every day be led astray.", Author = "St. Louis de Montfort" },
+        new Quote { Text = "Holy Communion is the shortest and safest way to Heaven.", Author = "St. Pius X" },
+        new Quote { Text = "Apart from the cross, there is no other ladder by which we may get to heaven.", Author = "St. Rose of Lima" },
+        new Quote { Text = "Actions speak louder than words; let your words teach and your actions speak.", Author = "St. Anthony of Padua" },
     };
 }

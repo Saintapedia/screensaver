@@ -151,14 +151,25 @@ When you point to a **folder**, every `.txt` and `.csv` file in that folder is l
 The screensaver caches downloaded files locally in `%AppData%\QuoteScreensaver\cache\`
 and refreshes them according to your **Cache refresh** setting (Daily / Weekly / Monthly / Manual).
 
-### Bundled default set
+### Bundled quote packs
 
 Out of the box, the screensaver loads:
 
-> **Faith & Inspiration** — 49 quotes from Scripture, Catholic Saints, and compatible Christian voices  
-> `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/faith_inspiration.csv`
+> **Catholic Saints** (default) — saints offline + expanded CSV  
+> `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_saints.csv`
 
-You can see this in the Settings dialog under the **Sources** tab → GitHub Presets dropdown.
+Additional packs ship in `quotes/` and appear in **Sources → GitHub presets**:
+
+| Pack | File | Focus |
+|------|------|--------|
+| Classical Western Civilization | `western_civilization.csv` | Greece, Rome, Scripture, Fathers, saints, liberty tradition |
+| Church Fathers | `church_fathers.csv` | Patristic era (Ignatius → Chrysostom, Augustine, etc.) |
+| Sacred Scripture | `scripture.csv` | Old & New Testament |
+| Virtues & Wisdom | `virtues_and_wisdom.csv` | Classical + Christian moral wisdom |
+| Faith & Inspiration | `faith_inspiration.csv` | Scripture + saints + Christian voices |
+| All packs | GitHub `quotes/` folder URL | Loads every CSV as a separate set |
+
+You can also point at any public raw `.txt` / `.csv` or folder URL (e.g. third-party Stoic or motivational lists).
 
 ---
 

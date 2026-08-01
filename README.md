@@ -10,7 +10,7 @@ An elegant, animated Windows screensaver built with C# and .NET 10 WinForms.
 > **Zero prerequisites** — the .NET 10 runtime is bundled into the single `.scr` file.
 > Just download, copy, and go.
 
-Quotes float and bounce around the screen, smoothly fading in and out. Load from local files, GitHub repositories, or both.
+Quotes float and bounce around the screen, smoothly fading in and out. **Out of the box it shows Catholic saint quotes** (offline built-ins + a larger set from GitHub). You can also load your own local files or any other GitHub source.
 
 ---
 
@@ -46,6 +46,7 @@ irm https://raw.githubusercontent.com/Saintapedia/screensaver/main/install.ps1 |
 | **Smooth fades** | Configurable fade in/out; never a hard cut |
 | **Dynamic font sizing** | Short quotes = big font; long quotes = smaller font |
 | **1–3 simultaneous quotes** | Configurable |
+| **Catholic Saints by default** | Built-in offline set + expanded `catholic_saints.csv` from GitHub |
 | **Local files** | `.txt` (one per line) and `.csv` (Quote,Author) |
 | **GitHub integration** | Raw URL, folder listing via GitHub Contents API |
 | **Offline cache** | Cached in `%AppData%\QuoteScreensaver\cache\` |
@@ -100,10 +101,73 @@ QuoteScreensaver/
 │   ├── ScreensaverForm.cs      # Full-screen multi-monitor form (/s and /p preview)
 │   └── SettingsForm.cs         # 4-tab settings dialog (/c)
 │
+├── quotes/                     # Quote packs (GitHub presets)
+│   ├── catholic_saints.csv     # Default (~195 saint quotes)
+│   ├── western_civilization.csv# Classical West + Catholic heritage
+│   ├── church_fathers.csv      # Patristic era
+│   ├── scripture.csv           # Bible verses
+│   ├── virtues_and_wisdom.csv  # Moral philosophy + Christian virtue
+│   └── faith_inspiration.csv   # Scripture + saints + Christian voices
+│
 └── Resources/
-    ├── sample_quotes.txt       # 20 quotes — plain text format
-    └── sample_quotes.csv       # 20 quotes — CSV format
+    ├── sample_quotes.txt       # Sample local .txt (saint quotes)
+    └── sample_quotes.csv       # Sample local .csv (saint quotes)
 ```
+
+---
+
+## ✝ Default quotes (Catholic Saints)
+
+Fresh installs load saint quotes automatically — no configuration required.
+
+| Layer | What you get | When |
+|---|---|---|
+| **Built-in** | ~35 classic saint quotes compiled into the `.scr` | Always (works offline) |
+| **GitHub default** | Full set in `quotes/catholic_saints.csv` (~195) | When Source mode is **GitHub** or **Both** (default) and the URL field is empty |
+
+**Default source URL:**
+
+```
+https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_saints.csv
+```
+
+### How to point at that source (or switch sources)
+
+#### In the Settings dialog (recommended)
+
+1. Open **Screen Saver Settings** → select **Quote Screensaver** → **Settings…**  
+   (or run `QuoteScreensaver.scr` with no arguments / `/c`)
+2. Go to the **Sources** tab
+3. Set **Source mode** to **GitHub** or **Both**
+4. Either:
+   - Leave the GitHub URL **empty** to use the Catholic Saints default, **or**
+   - Open the **GitHub presets** dropdown and pick **✝ Catholic Saints (default)**, **or**
+   - Paste the raw URL above into the GitHub URL box
+5. Click **Test** (optional), then **OK** / save
+
+Other presets in the same dropdown:
+
+| Preset | Pack |
+|---|---|
+| ✝ Catholic Saints (default) | `quotes/catholic_saints.csv` |
+| 🏛 Classical Western Civilization | `quotes/western_civilization.csv` — Greece, Rome, Scripture, Fathers, saints, liberty |
+| ✝ Church Fathers | `quotes/church_fathers.csv` |
+| 📖 Sacred Scripture | `quotes/scripture.csv` |
+| ⚖ Virtues & Wisdom | `quotes/virtues_and_wisdom.csv` |
+| ✝ Faith & Inspiration | `quotes/faith_inspiration.csv` |
+| 📚 All Saintapedia packs | Entire `quotes/` folder (loads every pack) |
+| Stoic / Motivational | Public third-party lists |
+| Custom URL… | Any raw `.txt` / `.csv` or GitHub folder URL |
+
+#### From a local file instead
+
+1. Sources → **Local** or **Both**
+2. Set the folder to one that contains `.txt` / `.csv` files (see [docs/QUOTE_FORMATS.md](docs/QUOTE_FORMATS.md))
+3. Example files: `Resources/sample_quotes.csv` or a copy of `quotes/catholic_saints.csv`
+
+#### Force-reload while the screensaver is running
+
+Press **`R`** to re-fetch all sources (local + GitHub cache refresh).
 
 ---
 
@@ -169,10 +233,23 @@ Quote,Author
 
 Quotes are cached in `%AppData%\QuoteScreensaver\cache\` with a configurable refresh interval.
 
-### Popular public quote repositories to try
+### Quote packs (Saintapedia) and popular public sources
 
-- `https://raw.githubusercontent.com/akhiltak/inspirational-quotes/master/Quotes.csv`
-- `https://raw.githubusercontent.com/shortthirdman/stoic-quotes/main/stoic-quotes.txt`
+| Source | URL |
+|---|---|
+| **Catholic Saints (default)** | `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_saints.csv` |
+| **Classical Western Civilization** | `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/western_civilization.csv` |
+| Church Fathers (Patristics) | `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/church_fathers.csv` |
+| Sacred Scripture | `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/scripture.csv` |
+| Virtues & Wisdom | `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/virtues_and_wisdom.csv` |
+| Faith & Inspiration | `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/faith_inspiration.csv` |
+| All packs (folder) | `https://github.com/Saintapedia/screensaver/tree/main/quotes` |
+| Stoic quotes (public) | `https://raw.githubusercontent.com/shortthirdman/stoic-quotes/main/stoic-quotes.txt` |
+| Motivational (public) | `https://raw.githubusercontent.com/akhiltak/inspirational-quotes/master/Quotes.csv` |
+
+**Classical Western Civilization** spans Greek philosophy, Roman statesmanship, Scripture, Church Fathers, medieval and modern saints, and the liberty tradition (Cicero → Aquinas → founders). Pick it from **Sources → GitHub presets**, or paste the raw URL above.
+
+See **Default quotes (Catholic Saints)** for step-by-step Settings instructions.
 
 ---
 
@@ -181,7 +258,7 @@ Quotes are cached in `%AppData%\QuoteScreensaver\cache\` with a configurable ref
 | Problem | Fix |
 |---|---|
 | Screensaver not in Settings | Ensure `.scr` is in `C:\Windows\System32\` |
-| Nothing showing | Check Sources tab; built-in quotes always present as fallback |
+| Nothing showing | Check Sources tab; built-in Catholic saint quotes always present as fallback |
 | GitHub not loading | Use the Test button; check firewall / proxy |
 | Exits immediately | Ignore first mouse event — subsequent moves > 4 px exit |
 | High CPU | Reduce Max Quotes to 1, increase Display Duration |
