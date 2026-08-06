@@ -124,6 +124,9 @@ public sealed class AnimationEngine : IDisposable
         foreach (var sprite in _sprites)
             sprite.Draw(g, _settings.TextColor, _settings.ShowTextShadow);
 
+        if (_settings.ShowBranding)
+            DrawBranding(g, screenRect);
+
         if (ShowHelp) DrawHelpOverlay(g, screenRect);
     }
 
@@ -201,6 +204,29 @@ public sealed class AnimationEngine : IDisposable
 
     private bool AllSpritesHidden() =>
         _sprites.Count > 0 && _sprites.All(s => s.IsFullyHidden);
+
+    // ── Branding watermark ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Subtle bottom-right Saintapedia credit. Drawn after quotes so it sits above
+    /// them; help overlay (if open) is drawn last and still covers it.
+    /// </summary>
+    private static void DrawBranding(Graphics g, Rectangle screen)
+    {
+        const string brand = "Saintapedia";
+        // Scale lightly with screen height so multi-monitor DPI still looks balanced
+        float fontSize = Math.Clamp(screen.Height / 90f, 10f, 14f);
+
+        using var font = new Font("Segoe UI", fontSize, FontStyle.Regular);
+        using var brush = new SolidBrush(Color.FromArgb(90, 200, 190, 170));
+        var size = g.MeasureString(brand, font);
+
+        float margin = Math.Max(16f, screen.Width * 0.012f);
+        float x = screen.Width  - size.Width  - margin;
+        float y = screen.Height - size.Height - margin;
+
+        g.DrawString(brand, font, brush, x, y);
+    }
 
     // ── Help overlay ──────────────────────────────────────────────────────────
 

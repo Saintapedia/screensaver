@@ -1,16 +1,18 @@
-# Quote Screensaver
+# Saintapedia Quote Screensaver
 
 [![GitHub release](https://img.shields.io/github/v/release/Saintapedia/screensaver)](https://github.com/Saintapedia/screensaver/releases)
 [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue?logo=windows)](https://github.com/Saintapedia/screensaver/releases)
 [![.NET 10 bundled](https://img.shields.io/badge/.NET%2010-bundled%20(no%20install%20needed)-purple?logo=dotnet)](https://github.com/Saintapedia/screensaver/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An elegant, animated Windows screensaver built with C# and .NET 10 WinForms.
+An elegant, animated Windows screensaver from **[Saintapedia](https://github.com/Saintapedia)** — built with C# and .NET 10 WinForms.
 
 > **Zero prerequisites** — the .NET 10 runtime is bundled into the single `.scr` file.
 > Just download, copy, and go.
 
 Quotes float and bounce around the screen, smoothly fading in and out. **Out of the box it shows Catholic saint quotes** (offline built-ins + a larger set from GitHub). You can also load your own local files or any other GitHub source.
+
+A subtle **Saintapedia** watermark appears in the corner by default; turn it off under **Settings → Appearance**.
 
 ---
 
@@ -32,7 +34,7 @@ irm https://raw.githubusercontent.com/Saintapedia/screensaver/main/install.ps1 |
 2. Copy it to `C:\Windows\System32\` (requires Administrator)
 3. Right-click the `.scr` → **Install**
    *or* open **Settings → Personalization → Lock Screen → Screen saver**
-4. Select **Quote Screensaver** and click **Settings...** to configure
+4. Select **Saintapedia Quote Screensaver** and click **Settings...** to configure
 
 ---
 
@@ -54,6 +56,7 @@ irm https://raw.githubusercontent.com/Saintapedia/screensaver/main/install.ps1 |
 | **Per-monitor DPI** | Manifest declares `PerMonitorV2` awareness |
 | **Keyboard shortcuts** | Space / Arrows / P / R / A / H / Esc while running |
 | **Settings dialog** | Tabbed GUI — no config file editing required |
+| **Saintapedia branding** | Corner watermark on by default; optional in Appearance |
 
 ---
 
@@ -135,7 +138,7 @@ https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_s
 
 #### In the Settings dialog (recommended)
 
-1. Open **Screen Saver Settings** → select **Quote Screensaver** → **Settings…**  
+1. Open **Screen Saver Settings** → select **Saintapedia Quote Screensaver** → **Settings…**  
    (or run `QuoteScreensaver.scr` with no arguments / `/c`)
 2. Go to the **Sources** tab
 3. Set **Source mode** to **GitHub** or **Both**
