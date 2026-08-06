@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Downloads and installs the latest Quote Screensaver release from GitHub.
+    Downloads and installs the latest Saintapedia Quote Screensaver release from GitHub.
 
 .DESCRIPTION
     • Downloads QuoteScreensaver.scr from the latest GitHub Release.
@@ -70,7 +70,7 @@ if ($Uninstall) {
 
 # ── Install path ───────────────────────────────────────────────────────────────
 Require-Admin
-Write-Banner "Quote Screensaver — Installer"
+Write-Banner "Saintapedia Quote Screensaver — Installer"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 # 1. Fetch latest release info
@@ -116,12 +116,12 @@ Write-Host "      ✔  Installed to $DestScr" -ForegroundColor Green
 
 # Done
 Write-Banner "Installation Complete!" "Green"
-Write-Host "  Quote Screensaver is now installed!" -ForegroundColor White
+Write-Host "  Saintapedia Quote Screensaver is now installed!" -ForegroundColor White
 Write-Host ""
 Write-Host "  Next steps:" -ForegroundColor Cyan
 Write-Host "    1. Open Screen Saver Settings:" -ForegroundColor White
 Write-Host "       Settings → Personalization → Lock Screen → Screen saver" -ForegroundColor Gray
-Write-Host "    2. Select 'Quote Screensaver' from the dropdown." -ForegroundColor White
+Write-Host "    2. Select 'Saintapedia Quote Screensaver' from the dropdown." -ForegroundColor White
 Write-Host "    3. Click 'Settings...' to add your own quotes or GitHub sources." -ForegroundColor White
 Write-Host ""
 

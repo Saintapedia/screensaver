@@ -48,6 +48,12 @@ public sealed class AppSettings
     public bool EnableCollisions { get; set; } = true;
     public bool ShowTextShadow { get; set; } = true;
 
+    /// <summary>
+    /// Show subtle Saintapedia branding (corner watermark) while the screensaver runs.
+    /// On by default; users can turn it off in Settings → Appearance.
+    /// </summary>
+    public bool ShowBranding { get; set; } = true;
+
     // ── Appearance ────────────────────────────────────────────────────────────
     /// <summary>Background color stored as ARGB int for JSON serialization.</summary>
     public int BackgroundColorArgb { get; set; } = Color.FromArgb(255, 10, 10, 20).ToArgb();

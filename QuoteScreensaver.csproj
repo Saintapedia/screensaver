@@ -8,12 +8,12 @@
     <AssemblyName>QuoteScreensaver</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.2</Version>
-    <FileVersion>1.0.2.0</FileVersion>
-    <Product>Quote Screensaver</Product>
+    <Version>1.0.3</Version>
+    <FileVersion>1.0.3.0</FileVersion>
+    <Product>Saintapedia Quote Screensaver</Product>
     <Company>Saintapedia</Company>
-    <Description>An elegant screensaver displaying quotes from local files or GitHub. No prerequisites required.</Description>
-    <Copyright>Copyright © 2024 Saintapedia</Copyright>
+    <Description>Saintapedia Quote Screensaver — elegant floating quotes from Catholic saints, Scripture, and more. No prerequisites required.</Description>
+    <Copyright>Copyright © Saintapedia</Copyright>
 
     <!--
       ═══════════════════════════════════════════════════════

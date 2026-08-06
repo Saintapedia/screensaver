@@ -47,6 +47,7 @@ public sealed class SettingsForm : Form
     private Button        _btnTxtColor   = null!;
     private CheckBox      _chkAuthor     = null!;
     private CheckBox      _chkShadow     = null!;
+    private CheckBox      _chkBranding   = null!;
     private ComboBox      _cmbFont       = null!;
 
     // ── Constructor ───────────────────────────────────────────────────────────
@@ -58,9 +59,9 @@ public sealed class SettingsForm : Form
         _settingsManager = settingsManager;
         _quoteManager    = quoteManager;
 
-        Text             = "Quote Screensaver — Settings";
-        Size             = new Size(620, 560);
-        MinimumSize      = new Size(580, 500);
+        Text             = "Saintapedia Quote Screensaver — Settings";
+        Size             = new Size(620, 580);
+        MinimumSize      = new Size(580, 520);
         StartPosition    = FormStartPosition.CenterScreen;
         FormBorderStyle  = FormBorderStyle.FixedDialog;
         MaximizeBox      = false;
@@ -121,21 +122,26 @@ public sealed class SettingsForm : Form
     private TabPage BuildGeneralTab()
     {
         var page = MakePage("⚙  General");
-        int y = 18;
+        // Row rhythm: label → trackbar (with tick marks) → NUD. TrackBars with
+        // bottom ticks need ~45px height; previous 60px rows overlapped under DPI.
+        const int rowGap = 78;
+        int y = 16;
 
         // Display Duration
         page.Controls.Add(MakeLabel("Quote display duration (seconds):", 16, y));
-        _trkDuration = MakeTrackBar(1, 120, 16, y + 22, 350);
-        _nudDuration = MakeNud(1, 120, 370, y + 22, 65);
+        y += 22;
+        _trkDuration = MakeTrackBar(1, 120, 16, y, 350);
+        _nudDuration = MakeNud(1, 120, 380, y + 8, 70);
         page.Controls.AddRange(new Control[] { _trkDuration, _nudDuration });
         _trkDuration.ValueChanged += (_, _) => _nudDuration.Value = _trkDuration.Value;
         _nudDuration.ValueChanged += (_, _) => _trkDuration.Value = (int)_nudDuration.Value;
-        y += 60;
+        y += rowGap;
 
         // Fade Duration — NUD shows 0.1–5.0 s in 0.1 increments; trackbar is ×10
         page.Controls.Add(MakeLabel("Fade duration (seconds, 0.1–5.0):", 16, y));
-        _trkFade = MakeTrackBar(1, 50, 16, y + 22, 350);   // internal: 1..50 = 0.1..5.0 s
-        _nudFade = MakeNud(1, 50, 370, y + 22, 65);
+        y += 22;
+        _trkFade = MakeTrackBar(1, 50, 16, y, 350);   // internal: 1..50 = 0.1..5.0 s
+        _nudFade = MakeNud(1, 50, 380, y + 8, 70);
         _nudFade.DecimalPlaces = 1;
         _nudFade.Minimum       = 0.1m;
         _nudFade.Maximum       = 5.0m;
@@ -143,26 +149,28 @@ public sealed class SettingsForm : Form
         page.Controls.AddRange(new Control[] { _trkFade, _nudFade });
         _trkFade.ValueChanged += (_, _) => _nudFade.Value = _trkFade.Value / 10m;
         _nudFade.ValueChanged += (_, _) => _trkFade.Value = (int)Math.Round(_nudFade.Value * 10);
-        y += 60;
+        y += rowGap;
 
         // Speed
         page.Controls.Add(MakeLabel("Movement speed:", 16, y));
-        _trkSpeed = MakeTrackBar(1, 30, 16, y + 22, 350);   // ×0.1 = 0.1..3.0×
+        y += 22;
+        _trkSpeed = MakeTrackBar(1, 30, 16, y, 350);   // ×0.1 = 0.1..3.0×
         _lblSpeedVal = new Label
         {
-            Location  = new Point(372, y + 27),
-            Size      = new Size(70, 20),
+            Location  = new Point(380, y + 10),
+            Size      = new Size(70, 22),
             ForeColor = Color.FromArgb(200, 190, 170),
         };
         page.Controls.AddRange(new Control[] { _trkSpeed, _lblSpeedVal });
         _trkSpeed.ValueChanged += (_, _) => _lblSpeedVal.Text = $"{_trkSpeed.Value / 10.0:F1}×";
-        y += 60;
+        y += rowGap;
 
-        // Max quotes
-        page.Controls.Add(MakeLabel("Max quotes on screen at once:", 16, y));
-        _nudMaxQuotes = MakeNud(1, 3, 280, y, 55);
+        // Max quotes — label on its own line so AutoSize text never hits the NUD
+        page.Controls.Add(MakeLabel("Max quotes on screen at once (1–3):", 16, y));
+        y += 24;
+        _nudMaxQuotes = MakeNud(1, 3, 16, y, 70);
         page.Controls.Add(_nudMaxQuotes);
-        y += 38;
+        y += 42;
 
         // Collisions
         _chkCollisions = MakeCheckBox("Enable collision physics between quotes", 16, y);
@@ -325,16 +333,17 @@ public sealed class SettingsForm : Form
         y += 40;
 
         // Checkboxes
-        _chkAuthor = MakeCheckBox("Show author / source attribution", 16, y); y += 30;
-        _chkShadow = MakeCheckBox("Show text drop shadow",            16, y); y += 30;
-        page.Controls.AddRange(new Control[] { _chkAuthor, _chkShadow });
+        _chkAuthor   = MakeCheckBox("Show author / source attribution", 16, y); y += 30;
+        _chkShadow   = MakeCheckBox("Show text drop shadow",            16, y); y += 30;
+        _chkBranding = MakeCheckBox("Show Saintapedia branding (corner watermark)", 16, y); y += 30;
+        page.Controls.AddRange(new Control[] { _chkAuthor, _chkShadow, _chkBranding });
 
         // Preview hint
         var hint = new Label
         {
-            Text      = "ℹ  Changes take effect immediately the next time the screensaver starts.",
+            Text      = "ℹ  Changes take effect the next time the screensaver starts.",
             Location  = new Point(16, y + 10),
-            Size      = new Size(530, 20),
+            Size      = new Size(530, 36),
             ForeColor = Color.FromArgb(140, 140, 160),
             Font      = new Font("Segoe UI", 8.5f),
         };
@@ -396,6 +405,7 @@ public sealed class SettingsForm : Form
         _btnTxtColor.BackColor = _settings.TextColor;
         _chkAuthor.Checked     = _settings.ShowAuthor;
         _chkShadow.Checked     = _settings.ShowTextShadow;
+        _chkBranding.Checked   = _settings.ShowBranding;
 
         var fi = _cmbFont.Items.IndexOf(_settings.FontFamily);
         _cmbFont.SelectedIndex = fi >= 0 ? fi : 0;
@@ -427,6 +437,7 @@ public sealed class SettingsForm : Form
         _settings.TextColor       = _btnTxtColor.BackColor;
         _settings.ShowAuthor      = _chkAuthor.Checked;
         _settings.ShowTextShadow  = _chkShadow.Checked;
+        _settings.ShowBranding    = _chkBranding.Checked;
         _settings.FontFamily      = _cmbFont.SelectedItem?.ToString() ?? "Segoe UI";
 
         _settingsManager.Save(_settings);
@@ -529,12 +540,13 @@ public sealed class SettingsForm : Form
 
     private static TrackBar MakeTrackBar(int min, int max, int x, int y, int w) => new()
     {
-        Minimum      = min,
-        Maximum      = max,
-        Location     = new Point(x, y),
-        Size         = new Size(w, 30),
+        Minimum       = min,
+        Maximum       = max,
+        Location      = new Point(x, y),
+        // Bottom tick marks need ~45px; a shorter height clips ticks into the next row
+        Size          = new Size(w, 45),
         TickFrequency = Math.Max(1, (max - min) / 10),
-        TickStyle    = TickStyle.BottomRight,
+        TickStyle     = TickStyle.BottomRight,
     };
 
     private static NumericUpDown MakeNud(int min, int max, int x, int y, int w) => new()
@@ -605,7 +617,7 @@ public sealed class SettingsForm : Form
     // ── Help text ─────────────────────────────────────────────────────────────
 
     private const string HelpText =
-        "QUOTE SCREENSAVER — HELP\n" +
+        "SAINTAPEDIA QUOTE SCREENSAVER — HELP\n" +
         "\n" +
         "═══════════════════════════════════════════════════\n" +
         "\n" +
@@ -619,6 +631,12 @@ public sealed class SettingsForm : Form
         "  H               Show / Hide this overlay\n" +
         "  Esc             Exit screensaver\n" +
         "  Any other key   Exit screensaver\n" +
+        "\n" +
+        "BRANDING\n" +
+        "────────\n" +
+        "  A subtle Saintapedia watermark appears in the\n" +
+        "  bottom-right corner by default. Turn it off under\n" +
+        "  Appearance → Show Saintapedia branding.\n" +
         "\n" +
         "USING LOCAL FILES\n" +
         "──────────────────\n" +
@@ -665,5 +683,6 @@ public sealed class SettingsForm : Form
         "  High CPU: reduce Max Quotes to 1; increase duration.\n" +
         "\n" +
         "═══════════════════════════════════════════════════\n" +
-        "Version 1.0  |  .NET 10 / WinForms  |  Win 10 & 11\n";
+        "Saintapedia  |  Version 1.0.3  |  .NET 10  |  Win 10 & 11\n" +
+        "https://github.com/Saintapedia/screensaver\n";
 }

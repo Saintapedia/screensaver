@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Bootstraps the .NET 10 SDK if missing, builds Quote Screensaver as a
+    Bootstraps the .NET 10 SDK if missing, builds Saintapedia Quote Screensaver as a
     fully self-contained single .exe, and optionally installs it to System32.
 
 .DESCRIPTION
@@ -75,7 +75,7 @@ function Write-OK   { param([string]$T) Write-Host "      ✔  $T" -ForegroundCo
 function Write-Fail { param([string]$T) Write-Host "  ✖  $T" -ForegroundColor Red }
 # ─────────────────────────────────────────────────────────────────────────────
 
-Write-Banner "Quote Screensaver — Build & Install Script"
+Write-Banner "Saintapedia Quote Screensaver — Build & Install Script"
 
 $totalSteps = if ($Install) { 4 } else { 3 }
 
@@ -246,7 +246,7 @@ if ($Install) {
     Write-Banner "Installation Complete!" "Green"
     Write-Host "  Open Screen Saver Settings:" -ForegroundColor Cyan
     Write-Host "    Settings → Personalization → Lock Screen → Screen saver" -ForegroundColor White
-    Write-Host "  Select 'Quote Screensaver' and click Settings... to configure." -ForegroundColor White
+    Write-Host "  Select 'Saintapedia Quote Screensaver' and click Settings... to configure." -ForegroundColor White
     Write-Host ""
     Write-Host "  Or right-click the .scr file → Install" -ForegroundColor White
     Write-Host ""

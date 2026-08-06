@@ -75,7 +75,7 @@ public sealed class ScreensaverForm : Form
         FormBorderStyle  = FormBorderStyle.None;
         ShowInTaskbar    = false;
         TopMost          = !_isPreview;
-        Text             = "Quote Screensaver";
+        Text             = "Saintapedia Quote Screensaver";
         // Cursor hidden in OnLoad via Win32 ShowCursor(false) — no Cursors.None in WinForms
 
         if (!_isPreview && screen != null)
