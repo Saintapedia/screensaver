@@ -1,5 +1,5 @@
 // Forms/ScreensaverForm.cs
-// Full-screen double-buffered screensaver form with 60 FPS animation loop.
+// Full-screen double-buffered screensaver form; frames are paced by FrameClock.
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -33,7 +33,7 @@ public sealed class ScreensaverForm : Form
     private readonly AppSettings      _settings;
     private readonly QuoteSetManager  _quoteManager;
     private readonly AnimationEngine  _engine;
-    private readonly System.Windows.Forms.Timer _timer;
+    private FrameClock?               _frameClock;
     private readonly bool             _isPrimary;
     private readonly bool             _isPreview;
     private readonly nint             _previewHwnd;
@@ -83,11 +83,6 @@ public sealed class ScreensaverForm : Form
             // Cover the exact physical screen bounds (handles per-monitor DPI)
             Bounds = screen.Bounds;
         }
-
-        // 30 FPS timer
-        _timer = new System.Windows.Forms.Timer { Interval = 33 };
-        _timer.Tick += TimerTick;
-        _timer.Start();
     }
 
 
@@ -126,12 +121,15 @@ public sealed class ScreensaverForm : Form
         // Initialise the animation engine with our client rectangle
         var bounds = new RectangleF(0, 0, ClientSize.Width, ClientSize.Height);
         _engine.Initialize(bounds);
+
+        // Start the frame loop only now that the window handle exists
+        _frameClock = new FrameClock(this, _settings.TargetFps, FrameTick);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        _timer.Stop();
-        _timer.Dispose();
+        _frameClock?.Dispose();
+        _frameClock = null;
 
         if (_isPrimary && _cursorHidden > 0)
         {
@@ -147,8 +145,9 @@ public sealed class ScreensaverForm : Form
 
     // ── Animation loop ────────────────────────────────────────────────────────
 
-    private void TimerTick(object? sender, EventArgs e)
+    private void FrameTick()
     {
+        if (IsDisposed) return;
         if (_exitRequested) { Close(); return; }
 
         if (_engine.Update()) Invalidate();

@@ -40,7 +40,13 @@ public sealed class SettingsForm : Form
     private ComboBox      _cmbPresets    = null!;
     private ComboBox      _cmbCacheInt   = null!;
     private Button        _btnRefreshGH  = null!;
-    private ListBox       _lstSets       = null!;
+    private CheckedListBox _lstSets      = null!;
+
+    /// <summary>One row in the quote-set list: shows a label, remembers the set's ID.</summary>
+    private sealed record SetItem(string Id, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
     // ── Tab: Appearance ───────────────────────────────────────────────────────
     private Button        _btnBgColor    = null!;
@@ -72,6 +78,29 @@ public sealed class SettingsForm : Form
 
         BuildUI();
         PopulateValues();
+
+        // GitHub sets arrive after the dialog opens; show them when they do.
+        _quoteManager.SetsChanged += OnSetsChanged;
+    }
+
+    private void OnSetsChanged(object? sender, EventArgs e)
+    {
+        // May be raised on a background thread.
+        if (IsDisposed || !IsHandleCreated) return;
+        try { BeginInvoke(RefreshSetList); }
+        catch (InvalidOperationException) { /* dialog closing */ }
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        RefreshSetList(); // catch anything that loaded before the window existed
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _quoteManager.SetsChanged -= OnSetsChanged;
+        base.OnFormClosed(e);
     }
 
     // ── UI Construction ───────────────────────────────────────────────────────
@@ -268,7 +297,7 @@ public sealed class SettingsForm : Form
             catch (Exception ex)
             {
                 _btnRefreshGH.Text = "✖ Failed";
-                System.Diagnostics.Debug.WriteLine($"[SettingsForm] Refresh failed: {ex.Message}");
+                Log.Error("SettingsForm", "Refresh failed", ex);
             }
             await Task.Delay(2000);
             if (!IsDisposed)
@@ -281,14 +310,15 @@ public sealed class SettingsForm : Form
         y += 38;
 
         // Active set list
-        page.Controls.Add(MakeLabel("Loaded quote sets (check to enable):", 16, y));
-        _lstSets = new ListBox
+        page.Controls.Add(MakeLabel("Loaded quote sets (tick to enable):", 16, y));
+        _lstSets = new CheckedListBox
         {
             Location     = new Point(16, y + 22),
-            Size         = new Size(540, 80),
+            Size         = new Size(540, 84),
             ForeColor    = Color.FromArgb(220, 215, 200),
             BackColor    = Color.FromArgb(40, 40, 55),
-            SelectionMode = SelectionMode.MultiSimple,
+            CheckOnClick = true,
+            IntegralHeight = false,
         };
         page.Controls.Add(_lstSets);
 
@@ -428,9 +458,12 @@ public sealed class SettingsForm : Form
         _settings.GitHubUrl         = _txtGitHub.Text.Trim();
         _settings.CacheRefresh      = (CacheRefreshInterval)Math.Max(0, _cmbCacheInt.SelectedIndex);
 
-        // Enabled sets (selected items in _lstSets)
-        var enabled = _lstSets.SelectedItems.Cast<string>().ToList();
-        _settings.EnabledSets = string.Join(",", enabled);
+        // Enabled sets. "Everything ticked" is stored as an empty list, which
+        // means "all sets" — so packs that are added later are enabled too.
+        bool allChecked = _lstSets.CheckedItems.Count == _lstSets.Items.Count;
+        _settings.EnabledSetIds = allChecked
+            ? new List<string>()
+            : _lstSets.CheckedItems.Cast<SetItem>().Select(i => i.Id).ToList();
 
         // Appearance
         _settings.BackgroundColor = _btnBgColor.BackColor;
@@ -493,19 +526,28 @@ public sealed class SettingsForm : Form
 
     private void RefreshSetList()
     {
+        // Keep whatever the user has ticked or unticked so far in this dialog.
+        var previous = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < _lstSets.Items.Count; i++)
+            previous[((SetItem)_lstSets.Items[i]).Id] = _lstSets.GetItemChecked(i);
+
+        _lstSets.BeginUpdate();
         _lstSets.Items.Clear();
-        var enabledSet = _settings.EnabledSets
-                                  .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                  .Select(s => s.Trim())
-                                  .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (var set in _quoteManager.Sets)
         {
-            int idx = _lstSets.Items.Add(set.Name);
-            // Pre-select if enabled (or if all are enabled / none specified)
-            if (enabledSet.Count == 0 || enabledSet.Contains(set.Name))
-                _lstSets.SetSelected(idx, true);
+            var label = set.Origin switch
+            {
+                QuoteSetOrigin.BuiltIn => $"{set.Name} — {set.Quotes.Count} quotes, offline fallback",
+                QuoteSetOrigin.GitHub  => $"{set.Name} — {set.Quotes.Count} quotes, GitHub",
+                _                      => $"{set.Name} — {set.Quotes.Count} quotes, local file",
+            };
+
+            bool isChecked = previous.TryGetValue(set.Id, out var was) ? was : _settings.IsSetEnabled(set);
+            _lstSets.Items.Add(new SetItem(set.Id, label), isChecked);
         }
+
+        _lstSets.EndUpdate();
     }
 
     private void PickColor(Button btn, string title)
@@ -616,7 +658,10 @@ public sealed class SettingsForm : Form
 
     // ── Help text ─────────────────────────────────────────────────────────────
 
-    private const string HelpText =
+    private static readonly string AppVersion =
+        typeof(SettingsForm).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    private static readonly string HelpText =
         "SAINTAPEDIA QUOTE SCREENSAVER — HELP\n" +
         "\n" +
         "═══════════════════════════════════════════════════\n" +
@@ -634,23 +679,26 @@ public sealed class SettingsForm : Form
         "\n" +
         "BRANDING\n" +
         "────────\n" +
-        "  A subtle Saintapedia watermark appears in the\n" +
-        "  bottom-right corner by default. Turn it off under\n" +
+        "  A subtle Saintapedia watermark drifts slowly around\n" +
+        "  the lower-right of the screen (it keeps moving so it\n" +
+        "  cannot burn into the display). Turn it off under\n" +
         "  Appearance → Show Saintapedia branding.\n" +
         "\n" +
         "USING LOCAL FILES\n" +
         "──────────────────\n" +
-        "  Place .txt and/or .csv files in any folder.\n" +
-        "  Set that folder path in the Sources tab.\n" +
+        "  Place .txt and/or .csv files in the folder shown in\n" +
+        "  the Sources tab (default:\n" +
+        "  %AppData%\\QuoteScreensaver\\quotes), or pick another.\n" +
         "\n" +
-        "  .txt format — one quote per line:\n" +
+        "  .txt format — one quote per line; # starts a comment:\n" +
         "      The only way to do great work...\n" +
-        "      Life is short. — Unknown\n" +
+        "      Life is short. -- Unknown\n" +
         "      A longer quote — Author Name\n" +
         "\n" +
-        "  .csv format — Quote,Author columns:\n" +
-        "      Quote,Author\n" +
-        "      Be the change,Mahatma Gandhi\n" +
+        "  .csv format — Quote,Author,Source columns\n" +
+        "  (Author and Source are optional):\n" +
+        "      Quote,Author,Source\n" +
+        "      \"Late have I loved You.\",St. Augustine,Confessions X.27\n" +
         "      To be or not to be,Shakespeare\n" +
         "\n" +
         "USING GITHUB\n" +
@@ -666,6 +714,14 @@ public sealed class SettingsForm : Form
         "\n" +
         "  Use [Test...] to verify the URL before saving.\n" +
         "  Use [Refresh now] to force re-download.\n" +
+        "  If the network is down, the cached copy is used.\n" +
+        "\n" +
+        "QUOTE SETS\n" +
+        "───────────\n" +
+        "  Tick the sets you want in rotation. A quote that\n" +
+        "  appears in several sets is shown once. The built-in\n" +
+        "  set is an offline fallback: it is used only when no\n" +
+        "  other ticked set has quotes.\n" +
         "\n" +
         "INSTALLATION\n" +
         "─────────────\n" +
@@ -679,10 +735,11 @@ public sealed class SettingsForm : Form
         "  Not in settings: ensure .scr is in System32.\n" +
         "  No quotes: check Sources tab; built-ins always present.\n" +
         "  GitHub fails: use Test button; check firewall/proxy.\n" +
+        "  Anything else: see %AppData%\\QuoteScreensaver\\log.txt\n" +
         "  Exits immediately: mouse moved >4 px — normal behaviour.\n" +
         "  High CPU: reduce Max Quotes to 1; increase duration.\n" +
         "\n" +
         "═══════════════════════════════════════════════════\n" +
-        "Saintapedia  |  Version 1.0.3  |  .NET 10  |  Win 10 & 11\n" +
+        "Saintapedia  |  Version " + AppVersion + "  |  .NET 10  |  Win 10 & 11\n" +
         "https://github.com/Saintapedia/screensaver\n";
 }

@@ -25,7 +25,7 @@
       Build command:
         dotnet publish -r win-x64 -c Release
 
-      Output: a single QuoteScreensaver.exe (~80 MB)
+      Output: a single compressed QuoteScreensaver.exe
       Rename to .scr and install — zero prerequisites.
       ═══════════════════════════════════════════════════════
     -->
@@ -49,7 +49,29 @@
       will break at runtime if trimmed.
     -->
     <PublishTrimmed>false</PublishTrimmed>
+
+    <!--
+      Compress the assemblies inside the single file. Cuts the download
+      roughly in half for a slightly slower first start.
+    -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+
+    <!-- Ship English resources only (drops the WinForms language packs). -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- No separate .pdb next to the published file. -->
+    <DebugType>embedded</DebugType>
+
+    <!-- Lets the project build (not run) on Linux/macOS CI and dev machines. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
+
+  <!-- The unit tests are a separate project; keep their sources out of this one. -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
 
   <!-- Sample quote files copied to output for reference -->
   <ItemGroup>

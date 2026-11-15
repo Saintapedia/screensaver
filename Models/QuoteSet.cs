@@ -26,8 +26,16 @@ public sealed class QuoteSet
     /// <summary>UTC timestamp of when this set was last loaded/refreshed.</summary>
     public DateTime LoadedAt { get; init; } = DateTime.UtcNow;
 
-    /// <summary>True if this set has at least one quote.</summary>
+    /// <summary>True if this set has no quotes.</summary>
     public bool IsEmpty => Quotes.Count == 0;
+
+    /// <summary>
+    /// Stable identifier used to remember which sets are enabled. Origin is part
+    /// of the ID so a local file and a GitHub file with the same name stay distinct.
+    /// </summary>
+    public string Id => MakeId(Origin, Name);
+
+    public static string MakeId(QuoteSetOrigin origin, string name) => $"{origin}:{name}";
 
     public override string ToString() => $"{Name} ({Quotes.Count} quotes, {Origin})";
 }

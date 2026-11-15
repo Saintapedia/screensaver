@@ -7,7 +7,9 @@ namespace QuoteScreensaver.Services;
 
 /// <summary>
 /// Loads and saves <see cref="AppSettings"/> to the user's AppData folder.
-/// Falls back to default settings if the file is missing or corrupted.
+/// Whatever is loaded is validated (<see cref="AppSettings.Normalize"/>); a file
+/// that cannot be read at all is set aside as <c>settings.bad.json</c> and
+/// replaced with defaults.
 /// </summary>
 public sealed class SettingsManager
 {
@@ -15,12 +17,22 @@ public sealed class SettingsManager
     {
         WriteIndented = true,
         PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
     };
 
+    /// <param name="settingsDirectory">
+    /// Override for the settings folder (tests). Null = %AppData%\QuoteScreensaver.
+    /// </param>
+    public SettingsManager(string? settingsDirectory = null)
+    {
+        SettingsDirectory = settingsDirectory ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                         "QuoteScreensaver");
+    }
+
     /// <summary>Full path to the settings directory.</summary>
-    public string SettingsDirectory { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                     "QuoteScreensaver");
+    public string SettingsDirectory { get; }
 
     /// <summary>Full path to the settings JSON file.</summary>
     public string SettingsFilePath => Path.Combine(SettingsDirectory, "settings.json");
@@ -28,53 +40,103 @@ public sealed class SettingsManager
     /// <summary>Full path to the GitHub quote cache directory.</summary>
     public string CacheDirectory => Path.Combine(SettingsDirectory, "cache");
 
+    /// <summary>Default folder for the user's own .txt / .csv quote files.</summary>
+    public string QuotesDirectory => Path.Combine(SettingsDirectory, "quotes");
+
     /// <summary>Loads settings from disk; returns defaults if file doesn't exist.</summary>
     public AppSettings Load()
     {
+        AppSettings? settings = null;
+
         try
         {
-            if (!File.Exists(SettingsFilePath))
-                return CreateDefaults();
-
-            var json = File.ReadAllText(SettingsFilePath);
-            var settings = JsonSerializer.Deserialize<AppSettings>(json, _jsonOptions);
-            return settings ?? CreateDefaults();
+            if (File.Exists(SettingsFilePath))
+            {
+                var json = File.ReadAllText(SettingsFilePath);
+                settings = JsonSerializer.Deserialize<AppSettings>(json, _jsonOptions);
+            }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[SettingsManager] Load failed: {ex.Message}");
-            return CreateDefaults();
+            Log.Error("Settings", $"Cannot read {SettingsFilePath}; using defaults", ex);
+            SetAsideUnreadableFile();
         }
+
+        settings ??= new AppSettings();
+        settings.Normalize();
+
+        // An empty folder, or one inside the Windows directory (an installed .scr
+        // lives in System32, which older versions used as the default), means
+        // "use the per-user quotes folder".
+        if (settings.LocalQuotesFolder.Length == 0 || IsInsideWindowsDirectory(settings.LocalQuotesFolder))
+            settings.LocalQuotesFolder = QuotesDirectory;
+
+        return settings;
     }
 
-    /// <summary>Saves settings to disk. Creates the directory if necessary.</summary>
+    /// <summary>Validates and saves settings to disk. Creates the directory if necessary.</summary>
     public void Save(AppSettings settings)
     {
         try
         {
+            settings.Normalize();
             Directory.CreateDirectory(SettingsDirectory);
             var json = JsonSerializer.Serialize(settings, _jsonOptions);
-            File.WriteAllText(SettingsFilePath, json);
+
+            // Write to a temp file first so a crash cannot leave a half-written settings file.
+            var tmp = SettingsFilePath + ".tmp";
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, SettingsFilePath, overwrite: true);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[SettingsManager] Save failed: {ex.Message}");
+            Log.Error("Settings", $"Cannot save {SettingsFilePath}", ex);
         }
     }
 
-    /// <summary>Ensures both the settings and cache directories exist.</summary>
+    /// <summary>Ensures the settings, cache and quotes directories exist.</summary>
     public void EnsureDirectoriesExist()
     {
-        Directory.CreateDirectory(SettingsDirectory);
-        Directory.CreateDirectory(CacheDirectory);
+        try
+        {
+            Directory.CreateDirectory(SettingsDirectory);
+            Directory.CreateDirectory(CacheDirectory);
+            Directory.CreateDirectory(QuotesDirectory);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Settings", $"Cannot create {SettingsDirectory}", ex);
+        }
     }
 
-    private AppSettings CreateDefaults()
+    private void SetAsideUnreadableFile()
     {
-        // If no local folder is set, default to the executable's directory.
-        return new AppSettings
+        try
         {
-            LocalQuotesFolder = AppContext.BaseDirectory
-        };
+            var bad = Path.Combine(SettingsDirectory, "settings.bad.json");
+            File.Move(SettingsFilePath, bad, overwrite: true);
+        }
+        catch
+        {
+            // Best effort — the next Save overwrites the file anyway.
+        }
+    }
+
+    internal static bool IsInsideWindowsDirectory(string folder)
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if (string.IsNullOrEmpty(windows)) return false; // not on Windows
+
+        try
+        {
+            var full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var root = Path.GetFullPath(windows).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return full.Equals(root, StringComparison.OrdinalIgnoreCase) ||
+                   full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 }
