@@ -1,5 +1,6 @@
 // Services/QuoteSetManager.cs
 // Central coordinator: loads local + GitHub quote sets and serves random quotes.
+using System.Text;
 using QuoteScreensaver.Models;
 
 namespace QuoteScreensaver.Services;
@@ -8,31 +9,43 @@ namespace QuoteScreensaver.Services;
 /// Manages all loaded <see cref="QuoteSet"/>s and provides random quote selection.
 /// Initialization is asynchronous (GitHub loading), but built-in defaults are
 /// available immediately so the screensaver never starts blank.
+///
+/// The built-in quotes are a fallback: they are shown only while no other enabled
+/// set has quotes. Quotes that appear in more than one set are shown once.
 /// </summary>
 public sealed class QuoteSetManager
 {
+    private const int MaxHistory = 50;
+
     private readonly AppSettings _settings;
-    private readonly SettingsManager _settingsManager;
     private readonly LocalQuoteLoader _localLoader = new();
     private readonly GitHubQuoteLoader _githubLoader;
 
     private readonly List<QuoteSet> _sets = new();
     private readonly List<Quote> _allQuotes = new();
-    private readonly Dictionary<Quote, int> _quoteIndexMap = new();
     private readonly List<int> _shuffledIndices = new();
     private int _shufflePos = 0;
-    private readonly List<int[]> _history = new();   // groups of shown quote-indices
+
+    // History holds the quotes themselves, not positions in _allQuotes, so it
+    // stays correct when the pool is rebuilt (GitHub load finishing, 'R' reload).
+    private readonly List<Quote[]> _history = new();
     private int _historyPos = -1;
 
     // Thread-safety for background GitHub refresh
     private readonly object _lock = new();
 
-    public QuoteSetManager(AppSettings settings, SettingsManager settingsManager)
+    public QuoteSetManager(AppSettings settings, SettingsManager settingsManager,
+                           GitHubQuoteLoader? githubLoader = null)
     {
         _settings = settings;
-        _settingsManager = settingsManager;
-        _githubLoader = new GitHubQuoteLoader(settingsManager.CacheDirectory);
+        _githubLoader = githubLoader ?? new GitHubQuoteLoader(settingsManager.CacheDirectory);
     }
+
+    /// <summary>
+    /// Raised whenever the list of loaded sets changes. May fire on a background
+    /// thread — UI subscribers must marshal to their own thread.
+    /// </summary>
+    public event EventHandler? SetsChanged;
 
     /// <summary>
     /// Returns all currently loaded <see cref="QuoteSet"/>s (thread-safe snapshot).
@@ -42,7 +55,7 @@ public sealed class QuoteSetManager
         get { lock (_lock) { return _sets.ToArray(); } }
     }
 
-    /// <summary>Total number of quotes across all enabled sets.</summary>
+    /// <summary>Number of distinct quotes currently in rotation.</summary>
     public int TotalQuotes
     {
         get { lock (_lock) { return _allQuotes.Count; } }
@@ -57,45 +70,42 @@ public sealed class QuoteSetManager
     /// </summary>
     public void InitializeSync()
     {
-        // Always load built-in defaults first so there's something to show
-        LoadBuiltInDefaults();
+        LoadImmediateSources();
 
-        if (_settings.SourceMode != QuoteSourceMode.GitHub)
-            LoadLocalQuotes();
-
-        // Fire-and-forget GitHub loading — fall back to bundled default URL
         if (_settings.SourceMode != QuoteSourceMode.Local)
-        {
-            var url = string.IsNullOrWhiteSpace(_settings.GitHubUrl)
-                      ? AppSettings.DefaultGitHubUrl
-                      : _settings.GitHubUrl;
-            _ = LoadGitHubAsync(url);
-        }
+            _ = LoadGitHubAsync(EffectiveGitHubUrl);
+    }
+
+    /// <summary>
+    /// Loads every source and waits for GitHub to finish. Uses the cache when it is fresh.
+    /// </summary>
+    public async Task InitializeAsync()
+    {
+        LoadImmediateSources();
+
+        if (_settings.SourceMode != QuoteSourceMode.Local)
+            await LoadGitHubAsync(EffectiveGitHubUrl);
     }
 
     /// <summary>Forces a full reload of all sources (used by 'R' keyboard shortcut).</summary>
     public async Task ReloadAsync()
     {
-        lock (_lock)
-        {
-            _sets.Clear();
-            _allQuotes.Clear();
-            _quoteIndexMap.Clear();
-        }
+        lock (_lock) { _sets.Clear(); }
 
-        LoadBuiltInDefaults();
-
-        if (_settings.SourceMode != QuoteSourceMode.GitHub)
-            LoadLocalQuotes();
+        LoadImmediateSources();
 
         if (_settings.SourceMode != QuoteSourceMode.Local)
-        {
-            var url = string.IsNullOrWhiteSpace(_settings.GitHubUrl)
-                      ? AppSettings.DefaultGitHubUrl
-                      : _settings.GitHubUrl;
-            await LoadGitHubAsync(url, forceRefresh: true);
-        }
+            await LoadGitHubAsync(EffectiveGitHubUrl, forceRefresh: true);
     }
+
+    /// <summary>Re-applies the enabled-set filter after settings changed.</summary>
+    public void RefreshEnabledSets()
+    {
+        lock (_lock) { RebuildQuoteList(); }
+    }
+
+    private string EffectiveGitHubUrl =>
+        string.IsNullOrWhiteSpace(_settings.GitHubUrl) ? AppSettings.DefaultGitHubUrl : _settings.GitHubUrl;
 
     // ── Quote selection ───────────────────────────────────────────────────────
 
@@ -109,57 +119,57 @@ public sealed class QuoteSetManager
         {
             if (_allQuotes.Count == 0) return Array.Empty<Quote>();
 
-            count = Math.Min(count, _allQuotes.Count);
-            var group = PickDistinct(count);
+            // Stepping forward again after going back replays what was already shown.
+            if (_historyPos >= 0 && _historyPos < _history.Count - 1)
+                return (Quote[])_history[++_historyPos].Clone();
 
-            // Push to history, trim old entries
-            if (_historyPos < _history.Count - 1)
-                _history.RemoveRange(_historyPos + 1, _history.Count - _historyPos - 1);
-            _history.Add(group.Select(q => _quoteIndexMap.GetValueOrDefault(q, -1)).ToArray());
-            if (_history.Count > 50) _history.RemoveAt(0);
+            count = Math.Min(count, _allQuotes.Count);
+            var group = PickDistinct(count).ToArray();
+
+            _history.Add(group);
+            if (_history.Count > MaxHistory) _history.RemoveAt(0);
             _historyPos = _history.Count - 1;
 
-            return group.ToArray();
+            return (Quote[])group.Clone();
         }
     }
 
-    /// <summary>Returns the previous group from history, or null if history is empty.</summary>
+    /// <summary>
+    /// Returns the previous group from history, or null if nothing has been shown yet.
+    /// At the start of history it returns the first group again.
+    /// </summary>
     public Quote[]? PreviousGroup()
     {
         lock (_lock)
         {
             if (_historyPos < 0 || _history.Count == 0) return null;
-            if (_historyPos > 0) _historyPos--;  // clamp at 0 — re-shows first group rather than falling through to NextGroup
-            return _history[_historyPos]
-                   .Where(i => i >= 0 && i < _allQuotes.Count)
-                   .Select(i => _allQuotes[i])
-                   .ToArray();
+            if (_historyPos > 0) _historyPos--;
+            return (Quote[])_history[_historyPos].Clone();
         }
     }
 
     // ── Private loading ───────────────────────────────────────────────────────
 
-    private void LoadBuiltInDefaults()
+    private void LoadImmediateSources()
     {
-        var defaults = new QuoteSet
+        // Built-in defaults first so there is always something to show
+        MergeSets(new[]
         {
-            Name       = "Catholic Saints (built-in)",
-            SourcePath = "(built-in)",
-            Origin     = QuoteSetOrigin.BuiltIn,
-            Quotes     = BuiltInQuotes,
-            LoadedAt   = DateTime.UtcNow
-        };
-        MergeSet(defaults);
-    }
+            new QuoteSet
+            {
+                Name       = BuiltInSetName,
+                SourcePath = "(built-in)",
+                Origin     = QuoteSetOrigin.BuiltIn,
+                Quotes     = BuiltInQuotes,
+                LoadedAt   = DateTime.UtcNow,
+            }
+        });
 
-    private void LoadLocalQuotes()
-    {
-        var folder = string.IsNullOrWhiteSpace(_settings.LocalQuotesFolder)
-                   ? AppContext.BaseDirectory
-                   : _settings.LocalQuotesFolder;
-
-        var sets = _localLoader.LoadFromFolder(folder);
-        foreach (var s in sets) MergeSet(s);
+        if (_settings.SourceMode != QuoteSourceMode.GitHub &&
+            !string.IsNullOrWhiteSpace(_settings.LocalQuotesFolder))
+        {
+            MergeSets(_localLoader.LoadFromFolder(_settings.LocalQuotesFolder));
+        }
     }
 
     private async Task LoadGitHubAsync(string url, bool forceRefresh = false)
@@ -167,49 +177,73 @@ public sealed class QuoteSetManager
         try
         {
             var sets = await _githubLoader.LoadAsync(url, _settings.CacheRefresh, forceRefresh);
-            foreach (var s in sets) MergeSet(s);
+            MergeSets(sets);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[QuoteSetManager] GitHub load error: {ex.Message}");
+            Log.Error("QuoteSetManager", "GitHub load error", ex);
         }
     }
 
-    private void MergeSet(QuoteSet set)
+    private void MergeSets(IReadOnlyList<QuoteSet> sets)
     {
-        if (set.IsEmpty) return;
+        bool changed = false;
         lock (_lock)
         {
-            // Replace existing set with same name if reloading
-            var existing = _sets.FindIndex(s => s.Name == set.Name && s.Origin == set.Origin);
-            if (existing >= 0) _sets[existing] = set;
-            else                _sets.Add(set);
+            foreach (var set in sets)
+            {
+                if (set.IsEmpty) continue;
 
-            RebuildQuoteList();
+                // Replace an existing set with the same identity when reloading
+                var existing = _sets.FindIndex(s => s.Id == set.Id);
+                if (existing >= 0) _sets[existing] = set;
+                else               _sets.Add(set);
+                changed = true;
+            }
+            if (changed) RebuildQuoteList();
         }
+
+        if (changed) SetsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void RebuildQuoteList()
     {
         // Must be called while holding _lock
         _allQuotes.Clear();
-        _quoteIndexMap.Clear();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        var enabledSets = _settings.EnabledSets.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                                .Select(s => s.Trim())
-                                                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var set in _sets)
+        void AddSet(QuoteSet set)
         {
-            // If EnabledSets is empty, all sets are enabled
-            if (enabledSets.Count > 0 && !enabledSets.Contains(set.Name)) continue;
-            _allQuotes.AddRange(set.Quotes);
+            foreach (var q in set.Quotes)
+                if (seen.Add(DedupKey(q.Text))) _allQuotes.Add(q);
         }
 
-        for (int i = 0; i < _allQuotes.Count; i++)
-            _quoteIndexMap[_allQuotes[i]] = i;
+        var enabled = _sets.Where(_settings.IsSetEnabled).ToList();
+
+        foreach (var set in enabled.Where(s => s.Origin != QuoteSetOrigin.BuiltIn))
+            AddSet(set);
+
+        // Built-ins are a fallback: used only when nothing else supplied a quote.
+        // If the filter excludes every loaded set, they still keep the screen from going blank.
+        if (_allQuotes.Count == 0)
+        {
+            foreach (var set in _sets.Where(s => s.Origin == QuoteSetOrigin.BuiltIn))
+                AddSet(set);
+        }
 
         Reshuffle();
+    }
+
+    /// <summary>
+    /// Key for spotting the same quote in two sets: letters and digits only,
+    /// lower-cased, so punctuation and spacing differences do not matter.
+    /// </summary>
+    internal static string DedupKey(string text)
+    {
+        var sb = new StringBuilder(text.Length);
+        foreach (char c in text)
+            if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+        return sb.ToString();
     }
 
     private void Reshuffle()
@@ -230,7 +264,7 @@ public sealed class QuoteSetManager
         var result = new List<Quote>(count);
         var usedIndices = new HashSet<int>();
 
-        for (int attempt = 0; attempt < _allQuotes.Count && result.Count < count; attempt++)
+        for (int attempt = 0; attempt < _allQuotes.Count * 2 && result.Count < count; attempt++)
         {
             if (_shufflePos >= _shuffledIndices.Count) Reshuffle();
             int idx = _shuffledIndices[_shufflePos++];
@@ -241,44 +275,47 @@ public sealed class QuoteSetManager
     }
 
     // ── Built-in default quotes (Catholic Saints — offline fallback) ──────────
-    // Always available with no network. Expanded set loads from DefaultGitHubUrl.
+    // Shown only when no other source has quotes (first run with no network).
+    // Kept to quotes with a traceable source or a long-standing attribution;
+    // the full pack loads from DefaultGitHubUrl.
 
-    private static readonly IReadOnlyList<Quote> BuiltInQuotes = new[]
+    public const string BuiltInSetName = "Catholic Saints (built-in)";
+
+    private static Quote B(string text, string author, string source = "") =>
+        new() { Text = text, Author = author, Source = source, SourceName = BuiltInSetName };
+
+    internal static readonly IReadOnlyList<Quote> BuiltInQuotes = new[]
     {
-        new Quote { Text = "Pray, hope, and don't worry. Worry is useless. God is merciful and will hear your prayer.", Author = "St. Padre Pio" },
-        new Quote { Text = "Not all of us can do great things. But we can do small things with great love.", Author = "St. Teresa of Calcutta" },
-        new Quote { Text = "You have made us for Yourself, O Lord, and our heart is restless until it rests in You.", Author = "St. Augustine" },
-        new Quote { Text = "Faith is to believe what you do not see. The reward of faith is to see what you believe.", Author = "St. Augustine" },
-        new Quote { Text = "Preach the Gospel at all times, and when necessary, use words.", Author = "St. Francis of Assisi" },
-        new Quote { Text = "Lord, make me an instrument of Your peace.", Author = "St. Francis of Assisi" },
-        new Quote { Text = "To one who has faith, no explanation is necessary. To one without faith, no explanation is possible.", Author = "St. Thomas Aquinas" },
-        new Quote { Text = "If you are what you should be, you will set the whole world ablaze!", Author = "St. Catherine of Siena" },
-        new Quote { Text = "Be who God meant you to be and you will set the world on fire.", Author = "St. Catherine of Siena" },
-        new Quote { Text = "My vocation is love.", Author = "St. Thérèse of Lisieux" },
-        new Quote { Text = "I shall spend my heaven doing good on earth.", Author = "St. Thérèse of Lisieux" },
-        new Quote { Text = "Let nothing disturb you, let nothing frighten you. All things pass. God does not change.", Author = "St. Teresa of Ávila" },
-        new Quote { Text = "God alone suffices.", Author = "St. Teresa of Ávila" },
-        new Quote { Text = "In the evening of life, we will be judged on love alone.", Author = "St. John of the Cross" },
-        new Quote { Text = "Where there is no love, put love — and you will find love.", Author = "St. John of the Cross" },
-        new Quote { Text = "Jesus, I trust in You.", Author = "St. Faustina Kowalska" },
-        new Quote { Text = "A humble soul does not trust itself, but places all its confidence in God.", Author = "St. Faustina Kowalska" },
-        new Quote { Text = "We are an Easter people and Alleluia is our song!", Author = "Pope St. John Paul II" },
-        new Quote { Text = "Faith and reason are like two wings on which the human spirit rises to the contemplation of truth.", Author = "Pope St. John Paul II" },
-        new Quote { Text = "Do not be afraid. Do not be satisfied with mediocrity.", Author = "Pope St. John Paul II" },
-        new Quote { Text = "All for the greater glory of God.", Author = "St. Ignatius of Loyola" },
-        new Quote { Text = "Go forth and set the world on fire.", Author = "St. Ignatius of Loyola" },
-        new Quote { Text = "Act as if everything depended on you; trust as if everything depended on God.", Author = "St. Ignatius of Loyola" },
-        new Quote { Text = "I am not afraid… I was born to do this.", Author = "St. Joan of Arc" },
-        new Quote { Text = "The measure of love is to love without measure.", Author = "St. Francis de Sales" },
-        new Quote { Text = "Start by doing what is necessary, then what is possible, and suddenly you are doing the impossible.", Author = "St. Francis of Assisi" },
-        new Quote { Text = "The rosary is the weapon for these times.", Author = "St. Padre Pio" },
-        new Quote { Text = "Be faithful in small things because it is in them that your strength lies.", Author = "St. Teresa of Calcutta" },
-        new Quote { Text = "God does not require that we be successful, only that we be faithful.", Author = "St. Teresa of Calcutta" },
-        new Quote { Text = "Go to the poor: you will find God.", Author = "St. Vincent de Paul" },
-        new Quote { Text = "Humility is the mother of salvation.", Author = "St. Bernard of Clairvaux" },
-        new Quote { Text = "Never will anyone who says his Rosary every day be led astray.", Author = "St. Louis de Montfort" },
-        new Quote { Text = "Holy Communion is the shortest and safest way to Heaven.", Author = "St. Pius X" },
-        new Quote { Text = "Apart from the cross, there is no other ladder by which we may get to heaven.", Author = "St. Rose of Lima" },
-        new Quote { Text = "Actions speak louder than words; let your words teach and your actions speak.", Author = "St. Anthony of Padua" },
+        B("You have made us for Yourself, O Lord, and our heart is restless until it rests in You.", "St. Augustine", "Confessions I.1"),
+        B("Late have I loved You, O Beauty ever ancient, ever new.", "St. Augustine", "Confessions X.27"),
+        B("Faith is to believe what you do not see. The reward of faith is to see what you believe.", "St. Augustine", "Sermon 43"),
+        B("Christ be with me, Christ within me, Christ behind me, Christ before me.", "St. Patrick", "St. Patrick's Breastplate"),
+        B("The measure of love is to love without measure.", "St. Bernard of Clairvaux", "On Loving God"),
+        B("Humility is the mother of salvation.", "St. Bernard of Clairvaux"),
+        B("Actions speak louder than words; let your words teach and your actions speak.", "St. Anthony of Padua"),
+        B("If you are what you should be, you will set the whole world ablaze!", "St. Catherine of Siena", "cf. Letter 368"),
+        B("All for the greater glory of God.", "St. Ignatius of Loyola", "Motto of the Society of Jesus"),
+        B("Take, Lord, and receive all my liberty, my memory, my understanding, and my entire will.", "St. Ignatius of Loyola", "Spiritual Exercises 234"),
+        B("Love ought to show itself in deeds more than in words.", "St. Ignatius of Loyola", "Spiritual Exercises 230"),
+        B("Let nothing disturb you, let nothing frighten you. All things pass. God does not change.", "St. Teresa of Ávila", "Nada te turbe"),
+        B("God alone suffices.", "St. Teresa of Ávila", "Nada te turbe"),
+        B("In the evening of life, we will be judged on love alone.", "St. John of the Cross", "Sayings of Light and Love"),
+        B("Where there is no love, put love — and you will find love.", "St. John of the Cross", "Letter of 6 July 1591"),
+        B("Apart from the cross, there is no other ladder by which we may get to heaven.", "St. Rose of Lima"),
+        B("Go to the poor: you will find God.", "St. Vincent de Paul"),
+        B("Never will anyone who says his Rosary every day be led astray.", "St. Louis de Montfort", "The Secret of the Rosary"),
+        B("My vocation is love.", "St. Thérèse of Lisieux", "Story of a Soul"),
+        B("I shall spend my heaven doing good on earth.", "St. Thérèse of Lisieux"),
+        B("Holy Communion is the shortest and safest way to Heaven.", "St. Pius X"),
+        B("Jesus, I trust in You.", "St. Faustina Kowalska", "Diary 47"),
+        B("A humble soul does not trust itself, but places all its confidence in God.", "St. Faustina Kowalska"),
+        B("Pray, hope, and don't worry. Worry is useless. God is merciful and will hear your prayer.", "St. Padre Pio"),
+        B("The rosary is the weapon for these times.", "St. Padre Pio"),
+        B("Not all of us can do great things. But we can do small things with great love.", "St. Teresa of Calcutta"),
+        B("Be faithful in small things because it is in them that your strength lies.", "St. Teresa of Calcutta"),
+        B("God does not require that we be successful, only that we be faithful.", "St. Teresa of Calcutta"),
+        B("We are an Easter people and Alleluia is our song!", "Pope St. John Paul II"),
+        B("Faith and reason are like two wings on which the human spirit rises to the contemplation of truth.", "Pope St. John Paul II", "Fides et Ratio"),
+        B("Do not be afraid. Do not be satisfied with mediocrity.", "Pope St. John Paul II"),
     };
 }

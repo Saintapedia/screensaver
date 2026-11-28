@@ -20,6 +20,19 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
+        // ── Logging and last-resort error handling ────────────────────────────
+        // A screensaver that crashes shows an error dialog over a locked screen,
+        // so unexpected errors are logged and the process exits quietly.
+        Log.Initialize(new SettingsManager().SettingsDirectory);
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+        {
+            Log.Error("Program", "Unhandled UI exception", e.Exception);
+            Application.Exit();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log.Error("Program", "Unhandled exception", e.ExceptionObject as Exception);
+
         // ── Parse command-line argument ────────────────────────────────────────
         // Windows screensaver host passes:
         //   /s            Show screensaver
@@ -93,16 +106,24 @@ static class Program
             }
         }
 
-        // When the primary form closes, close all others
         int primaryIdx = Array.FindIndex(screens, s => s.Primary);
         if (primaryIdx < 0) primaryIdx = 0;
 
-        forms[primaryIdx].FormClosed += (_, _) =>
+        // When ANY monitor's window closes (mouse moved or key pressed on that
+        // screen), close them all — otherwise moving the mouse over a secondary
+        // monitor would dismiss only that monitor.
+        bool closingAll = false;
+        foreach (var form in forms)
         {
-            foreach (var f in forms)
-                if (f is { IsDisposed: false } && f != forms[primaryIdx])
-                    f.Close();
-        };
+            form.FormClosed += (sender, _) =>
+            {
+                if (closingAll) return;
+                closingAll = true;
+                foreach (var f in forms)
+                    if (!ReferenceEquals(f, sender) && f is { IsDisposed: false, Disposing: false })
+                        f.Close();
+            };
+        }
 
         Application.Run(forms[primaryIdx]);
     }

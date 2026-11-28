@@ -124,6 +124,9 @@ public sealed class AnimationEngine : IDisposable
         foreach (var sprite in _sprites)
             sprite.Draw(g, _settings.TextColor, _settings.ShowTextShadow);
 
+        if (_settings.ShowBranding)
+            DrawBranding(g, screenRect, _clock.Elapsed.TotalSeconds);
+
         if (ShowHelp) DrawHelpOverlay(g, screenRect);
     }
 
@@ -151,7 +154,7 @@ public sealed class AnimationEngine : IDisposable
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[AnimationEngine] ReloadQuotes failed: {ex.Message}");
+            Log.Error("AnimationEngine", "ReloadQuotes failed", ex);
         }
     }
 
@@ -185,7 +188,8 @@ public sealed class AnimationEngine : IDisposable
             group = _quoteManager.NextGroup(count);
         if (group.Length == 0) return; // no quotes available yet — try again next tick
 
-        float baseSpeed = 40f * _settings.SpeedMultiplier;
+        // ~40 px/s on a 1080p screen, scaled so quotes cross any screen in the same time.
+        float baseSpeed = 40f * (TextLayout.ScreenBasis(_screenBounds.Size) / 1080f) * _settings.SpeedMultiplier;
 
         foreach (var q in group)
         {
@@ -201,6 +205,42 @@ public sealed class AnimationEngine : IDisposable
 
     private bool AllSpritesHidden() =>
         _sprites.Count > 0 && _sprites.All(s => s.IsFullyHidden);
+
+    // ── Branding watermark ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Subtle Saintapedia credit. It never stays still: it wanders slowly around
+    /// the lower-right part of the screen (a full loop takes several minutes), so
+    /// no pixel is lit permanently — a fixed watermark would burn into OLED panels.
+    /// Drawn after quotes so it sits above them; the help overlay still covers it.
+    /// </summary>
+    private static void DrawBranding(Graphics g, Rectangle screen, double seconds)
+    {
+        const string brand = "Saintapedia";
+
+        float basis = TextLayout.ScreenBasis(screen.Size);
+        if (basis < 240f) return; // too small to read (preview pane)
+
+        float fontPixels = Math.Max(11f, basis / 62f);
+
+        using var font  = new Font("Segoe UI", fontPixels, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var brush = new SolidBrush(Color.FromArgb(90, 200, 190, 170));
+
+        g.TextRenderingHint = TextLayout.RenderingHint;
+        var size = g.MeasureString(brand, font);
+
+        float margin = Math.Max(16f, screen.Width * 0.012f);
+
+        // Two slow sine waves with unrelated periods trace a path that does not
+        // repeat for a long time. Range: the right 30% and bottom 18% of the screen.
+        float driftX = screen.Width  * 0.30f * (float)(0.5 + 0.5 * Math.Sin(seconds * 2 * Math.PI / 421.0));
+        float driftY = screen.Height * 0.18f * (float)(0.5 + 0.5 * Math.Sin(seconds * 2 * Math.PI / 263.0 + 1.3));
+
+        float x = Math.Max(margin, screen.Width  - size.Width  - margin - driftX);
+        float y = Math.Max(margin, screen.Height - size.Height - margin - driftY);
+
+        g.DrawString(brand, font, brush, x, y);
+    }
 
     // ── Help overlay ──────────────────────────────────────────────────────────
 

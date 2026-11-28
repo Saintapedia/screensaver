@@ -7,7 +7,13 @@ Two file formats are supported: plain text (`.txt`) and comma-separated values (
 
 ## Where to put your files
 
-Place your quote files in any folder you like, then point the screensaver to that folder:
+The simplest place is the default folder, which the screensaver creates for you:
+
+```
+%AppData%\QuoteScreensaver\quotes
+```
+
+To use a different folder:
 
 1. Open **Screen Saver Settings** → click **Settings…**
 2. Go to the **Sources** tab
@@ -30,7 +36,8 @@ The simplest format — one quote per line, author optional.
 | One quote per line | Each non-blank line is treated as one quote |
 | Blank lines are ignored | Use them freely to group quotes visually |
 | Lines starting with `#` are comments | The rest of that line is ignored |
-| Author separator | Add ` -- ` (space, two dashes, space) at the end of a line to split quote from author |
+| Author separator | Add ` -- ` (space, two dashes, space) at the end of a line to split quote from author. ` — `, ` – ` and ` - ` also work |
+| Dashes inside a quote | Fine. The **last** separator on the line is the one that counts, and text after it is treated as an author only if it looks like a name (short, not ending a sentence) |
 | No author? That's fine | The quote is shown without attribution |
 | Encoding | UTF-8 recommended; ASCII also works |
 
@@ -51,7 +58,7 @@ Fear not, for I am with you. -- Isaiah 41:10
 
 # Saints
 Not all of us can do great things. But we can do small things with great love. -- St. Teresa of Calcutta
-Pray as though everything depended on God. Work as though everything depended on you. -- St. Augustine
+Late have I loved You, O Beauty ever ancient, ever new. -- St. Augustine
 ```
 
 **Mixed (some with authors, some without):**
@@ -73,7 +80,8 @@ More structured — useful when every quote has an author or when importing from
 
 | Rule | Detail |
 |------|--------|
-| First row (header) | Must be `Quote,Author` (case-insensitive; `Author` column is optional) |
+| First row (header) | `Quote,Author,Source` (case-insensitive). `Author` and `Source` are optional, and so is the header itself |
+| Source column | Optional citation — the work or passage the quote comes from. Shown after the author: *— St. Augustine, Confessions I.1* |
 | One quote per row | Each data row after the header is one quote |
 | Quoting fields | Wrap a field in `"double quotes"` if it contains a comma or a line break |
 | Escaping quotes inside a field | Double the quote character: `""` becomes `"` in the output |
@@ -84,11 +92,16 @@ More structured — useful when every quote has an author or when importing from
 
 ### Column order
 
-The screensaver always expects **Quote first, Author second**:
+Without a header row, the screensaver expects **Quote, then Author, then Source**:
 
 ```
-Quote,Author
+Quote,Author,Source
 ```
+
+With a header row, the columns can be in any order and extra columns are ignored —
+the header names (`Quote`/`Text`, `Author`, `Source`/`Citation`) say which is which.
+A row counts as a header only when a cell is *exactly* one of those names, so a first
+quote that merely contains the word "author" or "text" is still read as a quote.
 
 A header with only `Quote` (no Author column) is also valid — all quotes will be shown without attribution.
 
@@ -100,6 +113,14 @@ Quote,Author
 "I can do all things through Christ who strengthens me.",Philippians 4:13
 "For God so loved the world that he gave his only Son.",John 3:16
 "Not all of us can do great things. But we can do small things with great love.",St. Teresa of Calcutta
+```
+
+**With a source citation:**
+```csv
+Quote,Author,Source
+"You have made us for Yourself, O Lord, and our heart is restless until it rests in You.",St. Augustine,Confessions I.1
+"Jesus, I trust in You.",St. Faustina Kowalska,Diary 47
+"Go to the poor: you will find God.",St. Vincent de Paul,
 ```
 
 **Quote containing a comma (must be quoted):**
@@ -144,18 +165,21 @@ Supported URL forms:
 | Raw file URL | `https://raw.githubusercontent.com/user/repo/main/quotes.csv` |
 | GitHub blob URL | `https://github.com/user/repo/blob/main/quotes.txt` |
 | GitHub folder URL | `https://github.com/user/repo/tree/main/quotes/` |
+| GitHub repository root | `https://github.com/user/repo` |
 | GitHub Contents API | `https://api.github.com/repos/user/repo/contents/quotes` |
 
 When you point to a **folder**, every `.txt` and `.csv` file in that folder is loaded as a separate set.
 
 The screensaver caches downloaded files locally in `%AppData%\QuoteScreensaver\cache\`
 and refreshes them according to your **Cache refresh** setting (Daily / Weekly / Monthly / Manual).
+When a cached file is due for a refresh it is only re-downloaded if it has changed, and
+if the network is unavailable the cached copy keeps being used.
 
 ### Bundled quote packs
 
 Out of the box, the screensaver loads:
 
-> **Catholic Saints** (default) — saints offline + expanded CSV  
+> **Catholic Saints** (default) — downloaded pack, with a small built-in set as offline fallback  
 > `https://raw.githubusercontent.com/Saintapedia/screensaver/main/quotes/catholic_saints.csv`
 
 Additional packs ship in `quotes/` and appear in **Sources → GitHub presets**:
@@ -178,6 +202,7 @@ You can also point at any public raw `.txt` / `.csv` or folder URL (e.g. third-p
 - **File names become set names.** `my_prayers.csv` shows up in the Settings dialog as *my_prayers*.
   Name your files descriptively.
 - **Multiple files = multiple sets.** You can enable or disable individual sets in Settings → Sources → Quote Sets.
+- **No repeats.** If the same quote is in more than one enabled set, it is shown once.
 - **Long quotes are fine.** The screensaver auto-sizes text to fit the screen (down to a minimum readable size).
 - **Special characters work.** Em-dashes `—`, smart quotes `"`, accented letters, etc. are all fine in UTF-8 files.
 - **Test before installing.** Press `A` while the screensaver is running to toggle author display, or `R` to reload quotes from disk without restarting.
@@ -196,7 +221,8 @@ Another quote -- Source
 
 .csv format
 ───────────────────────────────────────
-Quote,Author                          ← required header row
+Quote,Author,Source                   ← header row (optional)
+"Quote text here.",Author Name,Work or passage
 "Quote text here.",Author Name
 "Quote with a, comma inside.",Source
 "Quote with a ""quoted word"".",Auth

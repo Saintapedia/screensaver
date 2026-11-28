@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Bootstraps the .NET 10 SDK if missing, builds Quote Screensaver as a
+    Bootstraps the .NET 10 SDK if missing, builds Saintapedia Quote Screensaver as a
     fully self-contained single .exe, and optionally installs it to System32.
 
 .DESCRIPTION
@@ -12,7 +12,7 @@
     Run this script if you want to BUILD from source.
 
     Steps performed:
-      1. Detect .NET 8 SDK.  If missing → download & install silently.
+      1. Detect .NET 10 SDK. If missing → download & install silently.
       2. dotnet publish (self-contained, single .exe, win-x64).
       3. Rename output .exe → .scr.
       4. (Optional -Install) Copy .scr to System32 and register.
@@ -24,7 +24,7 @@
     Skip the build step (use a previously built binary).
 
 .PARAMETER DotNetInstallDir
-    Where to install the .NET 8 SDK if not already present.
+    Where to install the .NET 10 SDK if not already present.
     Defaults to "$env:LOCALAPPDATA\Microsoft\dotnet" (no Admin required).
 
 .EXAMPLE
@@ -75,7 +75,7 @@ function Write-OK   { param([string]$T) Write-Host "      ✔  $T" -ForegroundCo
 function Write-Fail { param([string]$T) Write-Host "  ✖  $T" -ForegroundColor Red }
 # ─────────────────────────────────────────────────────────────────────────────
 
-Write-Banner "Quote Screensaver — Build & Install Script"
+Write-Banner "Saintapedia Quote Screensaver — Build & Install Script"
 
 $totalSteps = if ($Install) { 4 } else { 3 }
 
@@ -176,7 +176,7 @@ if (-not $dotnetExe) {
 if (-not $NoPublish) {
     Write-Step 2 $totalSteps "Building self-contained release (win-x64)..."
     Write-Host "      This bundles the .NET 10 runtime into the .exe." -ForegroundColor Gray
-    Write-Host "      Output will be ~80 MB — no prerequisites for end users." -ForegroundColor Gray
+    Write-Host "      Output is one compressed file — no prerequisites for end users." -ForegroundColor Gray
     Write-Host ""
 
     Push-Location $ProjectDir
@@ -246,7 +246,7 @@ if ($Install) {
     Write-Banner "Installation Complete!" "Green"
     Write-Host "  Open Screen Saver Settings:" -ForegroundColor Cyan
     Write-Host "    Settings → Personalization → Lock Screen → Screen saver" -ForegroundColor White
-    Write-Host "  Select 'Quote Screensaver' and click Settings... to configure." -ForegroundColor White
+    Write-Host "  Select 'Saintapedia Quote Screensaver' and click Settings... to configure." -ForegroundColor White
     Write-Host ""
     Write-Host "  Or right-click the .scr file → Install" -ForegroundColor White
     Write-Host ""
